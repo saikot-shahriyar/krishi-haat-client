@@ -187,8 +187,12 @@ export function Navbar({ user = null, onSignOut }: NavbarProps) {
                   >
                     Log In
                   </Link>
-                  <Link href="/register" onClick={closeMobileMenu}>
-                    <Button fullWidth>Get Started</Button>
+                  <Link
+                    href="/register"
+                    onClick={closeMobileMenu}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover"
+                  >
+                    Get Started
                   </Link>
                 </>
               )}
