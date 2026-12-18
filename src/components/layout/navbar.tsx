@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -55,7 +56,7 @@ export function Navbar({ user = null, onSignOut }: NavbarProps) {
           {user ? (
             <div className="relative">
               <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-haspopup="menu" className="flex items-center gap-2 rounded-full border border-border p-1.5 pr-3 hover:bg-surface-muted">
-                {user.image ? <img src={user.image} alt="" className="size-8 rounded-full object-cover"/> : <span className="flex size-8 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">{user.name.charAt(0).toUpperCase()}</span>}
+                {user.image ? <Image src={user.image} alt="" width={32} height={32} unoptimized className="size-8 rounded-full object-cover"/> : <span className="flex size-8 items-center justify-center rounded-full bg-primary-soft text-sm font-bold text-primary">{user.name.charAt(0).toUpperCase()}</span>}
                 <span className="max-w-28 truncate text-sm font-semibold text-foreground">{user.name}</span>
                 <span className="text-xs text-muted">▾</span>
               </button>
