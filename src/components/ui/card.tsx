@@ -4,10 +4,7 @@ type CardProps = HTMLAttributes<HTMLDivElement>;
 
 export function Card({ className = "", ...props }: CardProps) {
   return (
-    <div
-      className={`rounded-xl border border-border bg-surface shadow-sm ${className}`}
-      {...props}
-    />
+    <div className={`rounded-xl border border-border bg-surface shadow-sm ${className}`} {...props} />
   );
 }
 
@@ -15,11 +12,11 @@ export function CardHeader({ className = "", ...props }: CardProps) {
   return <div className={`flex flex-col gap-1.5 p-5 ${className}`} {...props} />;
 }
 
-export function CardTitle({ className = "", ...props }: CardProps) {
+export function CardTitle({ className = "", ...props }: HTMLAttributes<HTMLHeadingElement>) {
   return <h3 className={`text-lg font-semibold tracking-tight text-foreground ${className}`} {...props} />;
 }
 
-export function CardDescription({ className = "", ...props }: CardProps) {
+export function CardDescription({ className = "", ...props }: HTMLAttributes<HTMLParagraphElement>) {
   return <p className={`text-sm leading-6 text-muted ${className}`} {...props} />;
 }
 
