@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
 
 type UserRole = "user" | "operator" | "admin";
 type NavbarUser = { name: string; role: UserRole; image?: string | null };
@@ -23,7 +24,7 @@ const dashboardPaths: Record<UserRole, string> = {
   admin: "/dashboard/admin",
 };
 const roleLabels: Record<UserRole, string> = {
-  user: "User",
+  user: "Buyer",
   operator: "Operator",
   admin: "Admin",
 };
@@ -31,11 +32,52 @@ function isActivePath(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Navbar({ user = null, onSignOut }: NavbarProps) {
+function toNavbarRole(value: unknown): UserRole {
+  return value === "admin" || value === "operator" ? value : "user";
+}
+
+export function Navbar({ user: userProp = null, onSignOut }: NavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session } = authClient.useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const closeMenus = () => { setMobileMenuOpen(false); setProfileOpen(false); };
+
+  useEffect(() => {
+    if (!mobileMenuOpen && !profileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen, profileOpen]);
+
+  const sessionUser = session?.user;
+  const user: NavbarUser | null =
+    userProp ??
+    (sessionUser
+      ? {
+          name: sessionUser.name || sessionUser.email || "Account",
+          role: toNavbarRole((sessionUser as { role?: unknown }).role),
+          image: sessionUser.image,
+        }
+      : null);
+
+  async function handleSignOut() {
+    if (onSignOut) {
+      onSignOut();
+      return;
+    }
+    await authClient.signOut();
+    setProfileOpen(false);
+    setMobileMenuOpen(false);
+    router.push("/");
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-surface/95 shadow-sm backdrop-blur">
@@ -64,7 +106,7 @@ export function Navbar({ user = null, onSignOut }: NavbarProps) {
                 <div className="border-b border-border px-3 py-2"><p className="truncate text-sm font-semibold text-foreground">{user.name}</p><span className="mt-1 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">{roleLabels[user.role]}</span></div>
                 <Link role="menuitem" href="/dashboard/profile" onClick={closeMenus} className="mt-1 block rounded-lg px-3 py-2 text-sm hover:bg-surface-muted">Update Profile</Link>
                 <Link role="menuitem" href={dashboardPaths[user.role]} onClick={closeMenus} className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-muted">Dashboard</Link>
-                {onSignOut ? <button role="menuitem" type="button" onClick={() => { closeMenus(); onSignOut(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft">Sign Out</button> : null}
+                <button role="menuitem" type="button" onClick={() => { void handleSignOut(); }} className="w-full rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft">Sign Out</button>
               </div> : null}
             </div>
           ) : <>
@@ -82,7 +124,7 @@ export function Navbar({ user = null, onSignOut }: NavbarProps) {
           <div className="px-4 py-2 text-sm font-semibold">{user.name} <span className="ml-2 rounded-full bg-primary-soft px-2 py-1 text-xs text-primary">{roleLabels[user.role]}</span></div>
           <Link href="/dashboard/profile" onClick={closeMenus} className="block rounded-lg px-4 py-3 text-sm hover:bg-surface-muted">Update Profile</Link>
           <Link href={dashboardPaths[user.role]} onClick={closeMenus} className="block rounded-lg px-4 py-3 text-sm hover:bg-surface-muted">Dashboard</Link>
-          {onSignOut ? <Button fullWidth variant="outline" onClick={() => { closeMenus(); onSignOut(); }}>Sign Out</Button> : null}
+          <Button fullWidth variant="outline" onClick={() => { void handleSignOut(); }}>Sign Out</Button>
         </> : <><Link href="/login" onClick={closeMenus} className="block rounded-lg px-4 py-3 text-center text-sm font-semibold">Log In</Link><Link href="/register" onClick={closeMenus} className="block rounded-lg bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground">Get Started</Link></>}</div>
       </div></div> : null}
     </header>

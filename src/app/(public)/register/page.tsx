@@ -1,86 +1,76 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { authClient } from "@/lib/auth-client";
 
 const districts = [
-  "Bagerhat",
-  "Bandarban",
-  "Barguna",
-  "Barishal",
-  "Bhola",
-  "Bogura",
-  "Brahmanbaria",
-  "Chandpur",
-  "Chapai Nawabganj",
-  "Chattogram",
-  "Chuadanga",
-  "Cox's Bazar",
-  "Cumilla",
-  "Dhaka",
-  "Dinajpur",
-  "Faridpur",
-  "Feni",
-  "Gaibandha",
-  "Gazipur",
-  "Gopalganj",
-  "Habiganj",
-  "Jamalpur",
-  "Jashore",
-  "Jhalokati",
-  "Jhenaidah",
-  "Joypurhat",
-  "Khagrachhari",
-  "Khulna",
-  "Kishoreganj",
-  "Kurigram",
-  "Kushtia",
-  "Lakshmipur",
-  "Lalmonirhat",
-  "Madaripur",
-  "Magura",
-  "Manikganj",
-  "Meherpur",
-  "Moulvibazar",
-  "Munshiganj",
-  "Mymensingh",
-  "Naogaon",
-  "Narail",
-  "Narayanganj",
-  "Narsingdi",
-  "Natore",
-  "Netrokona",
-  "Nilphamari",
-  "Noakhali",
-  "Pabna",
-  "Panchagarh",
-  "Patuakhali",
-  "Pirojpur",
-  "Rajbari",
-  "Rajshahi",
-  "Rangamati",
-  "Rangpur",
-  "Satkhira",
-  "Shariatpur",
-  "Sherpur",
-  "Sirajganj",
-  "Sunamganj",
-  "Sylhet",
-  "Tangail",
-  "Thakurgaon"
+  "Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura","Brahmanbaria","Chandpur","Chapai Nawabganj","Chattogram","Chuadanga","Cox's Bazar","Cumilla","Dhaka","Dinajpur","Faridpur","Feni","Gaibandha","Gazipur","Gopalganj","Habiganj","Jamalpur","Jashore","Jhalokati","Jhenaidah","Joypurhat","Khagrachhari","Khulna","Kishoreganj","Kurigram","Kushtia","Lakshmipur","Lalmonirhat","Madaripur","Magura","Manikganj","Meherpur","Moulvibazar","Munshiganj","Mymensingh","Naogaon","Narail","Narayanganj","Narsingdi","Natore","Netrokona","Nilphamari","Noakhali","Pabna","Panchagarh","Patuakhali","Pirojpur","Rajbari","Rajshahi","Rangamati","Rangpur","Satkhira","Shariatpur","Sherpur","Sirajganj","Sunamganj","Sylhet","Tangail","Thakurgaon",
 ];
 
-export default function RegisterPage() {
-  const [accountType, setAccountType] = useState<"user" | "operator">("user");
-  const [message, setMessage] = useState("");
+function getSafeNextPath(value: string | null): string {
+  if (!value) return "/";
+  if (!value.startsWith("/") || value.startsWith("//")) return "/";
+  return value;
+}
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+function RegisterForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = getSafeNextPath(searchParams.get("next") ?? searchParams.get("callbackUrl"));
+
+  const [accountType, setAccountType] = useState<"user" | "operator">("user");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
-    setMessage("Your details look valid. Account creation will be enabled when authentication is connected.");
+
+    const formData = new FormData(form);
+    const name = String(formData.get("name") || "").trim();
+    const email = String(formData.get("email") || "").trim();
+    const password = String(formData.get("password") || "");
+    const phone = String(formData.get("phone") || "").trim();
+    const district = String(formData.get("district") || "").trim();
+    const farmName = String(formData.get("farmName") || "").trim();
+
+    // Public registration is limited to buyer/user or operator. Admin is never selectable.
+    const role: "user" | "operator" = accountType === "operator" ? "operator" : "user";
+
+    setError("");
+    setIsSubmitting(true);
+
+    const { data, error: signUpError } = await authClient.signUp.email({
+      name,
+      email,
+      password,
+      // Additional fields configured on the server (BetterAuth user.additionalFields).
+      phone,
+      district,
+      role,
+      ...(role === "operator" ? { farmName } : {}),
+      callbackURL: nextPath,
+    } as Parameters<typeof authClient.signUp.email>[0]);
+
+    if (signUpError) {
+      setError(signUpError.message || "Could not create account. Please check your details and try again.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Server is configured with autoSignIn; when a session exists, continue to next path.
+    if (data?.token || data?.user) {
+      router.push(nextPath);
+      router.refresh();
+      return;
+    }
+
+    router.push(`/login?registered=1&next=${encodeURIComponent(nextPath)}`);
   }
 
   return (
@@ -101,7 +91,16 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
           <Input label="Full Name" name="name" placeholder="Your full name" autoComplete="name" required />
           <Input label="Email Address" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
-          <Input label="Password" name="password" type="password" placeholder="Create a strong password" autoComplete="new-password" minLength={6} pattern="(?=.*[a-z])(?=.*[A-Z]).{6,}" title="Use at least 6 characters, including one uppercase and one lowercase letter." hint="At least 6 characters, with one uppercase and one lowercase letter." required />
+          <Input
+            label="Password"
+            name="password"
+            type="password"
+            placeholder="Create a strong password"
+            autoComplete="new-password"
+            minLength={8}
+            hint="At least 8 characters. Use a strong password you do not reuse elsewhere."
+            required
+          />
           <Input label="Phone Number" name="phone" type="tel" placeholder="01XXXXXXXXX" autoComplete="tel" required />
 
           <div className="flex w-full flex-col gap-1.5">
@@ -130,12 +129,32 @@ export default function RegisterPage() {
             <Input label="Farm / Group Name" name="farmName" placeholder="e.g. Barind Mango Growers" required />
           ) : null}
 
-          {message ? <p role="status" className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info">{message}</p> : null}
-          <Button type="submit" fullWidth size="lg">Create Account</Button>
-          <p className="text-center text-sm text-muted">Already have an account? <Link href="/login" className="font-semibold text-primary hover:underline">Log in</Link></p>
+          {error ? <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+
+          <Button type="submit" fullWidth size="lg" disabled={isSubmitting}>
+            {isSubmitting ? "Creating account..." : "Create Account"}
+          </Button>
+
+          <p className="text-center text-sm text-muted">
+            Already have an account?{" "}
+            <Link href={nextPath !== "/" ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"} className="font-semibold text-primary hover:underline">Log in</Link>
+          </p>
         </form>
-        <p className="mt-4 text-center text-xs text-muted">Admin accounts are created separately and cannot be registered here.</p>
+
+        <p className="mt-4 text-center text-xs text-muted">
+          Admin accounts are created separately and cannot be registered here.
+          {accountType === "operator" ? " Operator accounts require admin verification before batch management." : ""}
+        </p>
       </div>
     </section>
   );
 }
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<section className="mx-auto flex min-h-[70vh] w-full max-w-6xl items-center justify-center px-4 py-12"><p className="text-sm text-muted">Loading…</p></section>}>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
