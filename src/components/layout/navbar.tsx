@@ -104,9 +104,12 @@ export function Navbar({ user = null, onSignOut }: NavbarProps) {
               >
                 Log In
               </Link>
-              <Button asChild={undefined} size="sm">
-                <Link href="/register">Get Started</Link>
-              </Button>
+              <Link
+                href="/register"
+                className="inline-flex min-h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover"
+              >
+                Get Started
+              </Link>
             </>
           )}
         </div>
