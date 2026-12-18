@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -13,9 +12,9 @@ export default function NotFound() {
           The page may have moved, or the address may be incorrect. Let's get you back to KrishiHaat.
         </p>
         <div className="mt-7">
-          <Button asChild={undefined} onClick={() => (window.location.href = "/")}>
+          <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             Go to homepage
-          </Button>
+          </Link>
         </div>
         <Link href="/batches" className="mt-5 inline-block text-sm font-semibold text-primary hover:underline">
           Explore harvest batches
