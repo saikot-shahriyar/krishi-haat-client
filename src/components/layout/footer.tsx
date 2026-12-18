@@ -1,4 +1,6 @@
+import { connection } from "next/server";
 import Link from "next/link";
+import { Suspense } from "react";
 
 const footerLinks = [
   { href: "/", label: "Home" },
@@ -10,6 +12,11 @@ const accountLinks = [
   { href: "/login", label: "Log In" },
   { href: "/register", label: "Create Account" },
 ];
+
+async function CopyrightYear() {
+  await connection();
+  return <>{new Date().getFullYear()}</>;
+}
 
 export function Footer() {
   return (
@@ -69,7 +76,7 @@ export function Footer() {
 
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-center text-xs text-muted sm:px-6 md:flex-row md:items-center md:justify-between md:text-left lg:px-8">
-          <p>© {new Date().getFullYear()} KrishiHaat. All rights reserved.</p>
+          <p>© <Suspense fallback="2026"><CopyrightYear /></Suspense> KrishiHaat. All rights reserved.</p>
           <p>Connecting harvests with the people who need them.</p>
         </div>
       </div>
