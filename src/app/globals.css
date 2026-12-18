@@ -2,25 +2,66 @@
 
 :root {
   color-scheme: light;
-  --background: #f8faf7;
+
+  /* Brand */
+  --background: #f7f9f5;
   --foreground: #17251b;
   --surface: #ffffff;
-  --muted: #657268;
-  --border: #e3eae2;
-  --primary: #247342;
+  --surface-muted: #eff4ed;
+  --primary: #216b3b;
+  --primary-hover: #19572f;
   --primary-foreground: #ffffff;
-  --accent: #e9a23b;
+  --primary-soft: #e5f1e7;
+  --accent: #e5a13a;
+  --accent-soft: #fff4df;
+
+  /* Text and borders */
+  --muted: #657268;
+  --muted-foreground: #7b877e;
+  --border: #e1e9df;
+  --border-strong: #c8d5c8;
+  --ring: #398653;
+
+  /* Feedback and status */
+  --success: #237747;
+  --success-soft: #e7f4eb;
+  --warning: #9a6415;
+  --warning-soft: #fff4dc;
+  --danger: #b42318;
+  --danger-soft: #fef0ee;
+  --info: #2463a6;
+  --info-soft: #eaf2fc;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
-  --color-muted: var(--muted);
-  --color-border: var(--border);
+  --color-surface-muted: var(--surface-muted);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --font-sans: var(--font-geist-sans);
 }
 
@@ -31,6 +72,7 @@
 html {
   min-height: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
@@ -65,11 +107,22 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
 
 ::selection {
   background: #d8eadc;
   color: #173b24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
