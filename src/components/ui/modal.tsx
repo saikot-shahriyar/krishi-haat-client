@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 type ModalProps = {
   open: boolean;
@@ -22,6 +22,8 @@ export function Modal({
   className = "",
 }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -34,8 +36,8 @@ export function Modal({
   return (
     <dialog
       ref={dialogRef}
-      aria-labelledby="krishi-modal-title"
-      aria-describedby={description ? "krishi-modal-description" : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -47,9 +49,9 @@ export function Modal({
     >
       <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
         <div>
-          <h2 id="krishi-modal-title" className="text-lg font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
           {description && (
-            <p id="krishi-modal-description" className="mt-1 text-sm leading-6 text-muted">
+            <p id={descriptionId} className="mt-1 text-sm leading-6 text-muted">
               {description}
             </p>
           )}
