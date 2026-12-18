@@ -33,7 +33,7 @@ export default function LoginPage() {
             <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
             <div className="relative flex justify-center"><span className="bg-surface px-3 text-xs text-muted">OR</span></div>
           </div>
-          <Button type="button" variant="outline" fullWidth disabled>Continue with Google (setup pending)</Button>
+          <Button type="button" variant="outline" fullWidth onClick={() => setMessage("Google sign-in will be enabled when BetterAuth is connected.")}>Continue with Google</Button>
           <p className="text-center text-sm text-muted">New to KrishiHaat? <Link href="/register" className="font-semibold text-primary hover:underline">Create an account</Link></p>
         </form>
       </div>
