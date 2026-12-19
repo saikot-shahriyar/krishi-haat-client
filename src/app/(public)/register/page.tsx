@@ -6,10 +6,7 @@ import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-
-const districts = [
-  "Bagerhat","Bandarban","Barguna","Barishal","Bhola","Bogura","Brahmanbaria","Chandpur","Chapai Nawabganj","Chattogram","Chuadanga","Cox's Bazar","Cumilla","Dhaka","Dinajpur","Faridpur","Feni","Gaibandha","Gazipur","Gopalganj","Habiganj","Jamalpur","Jashore","Jhalokati","Jhenaidah","Joypurhat","Khagrachhari","Khulna","Kishoreganj","Kurigram","Kushtia","Lakshmipur","Lalmonirhat","Madaripur","Magura","Manikganj","Meherpur","Moulvibazar","Munshiganj","Mymensingh","Naogaon","Narail","Narayanganj","Narsingdi","Natore","Netrokona","Nilphamari","Noakhali","Pabna","Panchagarh","Patuakhali","Pirojpur","Rajbari","Rajshahi","Rangamati","Rangpur","Satkhira","Shariatpur","Sherpur","Sirajganj","Sunamganj","Sylhet","Tangail","Thakurgaon",
-];
+import { DISTRICTS } from "@/lib/constants";
 
 function getSafeNextPath(value: string | null): string {
   if (!value) return "/";
@@ -107,7 +104,7 @@ function RegisterForm() {
             <label htmlFor="district" className="text-sm font-medium text-foreground">District <span className="text-danger">*</span></label>
             <select id="district" name="district" required defaultValue="" className="min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring">
               <option value="" disabled>Select your district</option>
-              {districts.map((district) => <option key={district} value={district}>{district}</option>)}
+              {DISTRICTS.map((district) => <option key={district} value={district}>{district}</option>)}
             </select>
           </div>
 

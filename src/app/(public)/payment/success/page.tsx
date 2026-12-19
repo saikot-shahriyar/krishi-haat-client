@@ -1,0 +1,214 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { getMyOrders, ApiError } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
+import type { Order } from "@/types/api";
+
+function formatBdt(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  return new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format(value);
+}
+
+function formatKg(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+}
+
+type LoadState =
+  | { status: "loading" }
+  | { status: "unauthenticated" }
+  | { status: "error"; message: string }
+  | { status: "not-found" }
+  | { status: "ready"; order: Order };
+
+function SuccessContent() {
+  const searchParams = useSearchParams();
+  const tranId = (searchParams.get("tranId") ?? "").trim();
+  const orderId = (searchParams.get("orderId") ?? "").trim();
+  const { data: session, isPending } = authClient.useSession();
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      if (isPending) return;
+      if (!session?.user) {
+        setState({ status: "unauthenticated" });
+        return;
+      }
+
+      if (!tranId && !orderId) {
+        setState({ status: "not-found" });
+        return;
+      }
+
+      try {
+        const tokenResult = await authClient.$fetch<{ token?: string }>("/token");
+        const token = tokenResult.data?.token;
+        if (tokenResult.error || typeof token !== "string" || !token.trim()) {
+          setState({ status: "error", message: "Could not verify your session. Please sign in and check My Orders." });
+          return;
+        }
+
+        const orders = await getMyOrders(token);
+        if (cancelled) return;
+
+        const order = orders.find((item) => (tranId && item.tranId === tranId) || (orderId && item._id === orderId));
+        if (!order) {
+          setState({ status: "not-found" });
+          return;
+        }
+
+        setState({ status: "ready", order });
+      } catch (error) {
+        if (cancelled) return;
+        const message = error instanceof ApiError ? error.message : "Could not load order details.";
+        setState({ status: "error", message });
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [isPending, session?.user, tranId, orderId]);
+
+  if (state.status === "loading") {
+    return (
+      <Card className="mx-auto max-w-2xl">
+        <CardContent className="p-8 text-center">
+          <p className="text-sm text-muted" aria-busy="true">Checking your order details…</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (state.status === "unauthenticated") {
+    return (
+      <Card className="mx-auto max-w-2xl">
+        <CardContent className="p-8 text-center">
+          <p className="text-sm font-semibold text-warning">Sign in to confirm your order</p>
+          <h1 className="mt-2 text-2xl font-bold text-foreground">We can&apos;t confirm this payment details without your account.</h1>
+          <p className="mt-3 text-sm leading-6 text-muted">
+            If you completed payment, sign in to view the authoritative order status in My Orders. Do not rely on this page alone as proof of payment.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href={`/login?next=${encodeURIComponent("/dashboard/user/orders")}`} className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Log in to view orders</Link>
+            <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-5 text-sm font-semibold text-foreground hover:bg-surface-muted">Browse batches</Link>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (state.status === "error" || state.status === "not-found") {
+    return (
+      <Card className="mx-auto max-w-2xl">
+        <CardContent className="p-8 text-center">
+          <p className="text-sm font-semibold text-warning">Order confirmation pending</p>
+          <h1 className="mt-2 text-2xl font-bold text-foreground">We couldn&apos;t confirm the order details yet.</h1>
+          <p className="mt-3 text-sm leading-6 text-muted">
+            {state.status === "error"
+              ? state.message
+              : "We couldn’t find a matching order for this reference. If you completed payment, check My Orders for the authoritative status."}
+          </p>
+          <p className="mt-3 text-xs text-muted">This page is not proof of successful payment.</p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Go to My Orders</Link>
+            <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-5 text-sm font-semibold text-foreground hover:bg-surface-muted">Browse batches</Link>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const { order } = state;
+  const confirmed = order.status === "confirmed" && order.paymentStatus === "paid";
+  const refundPending = order.paymentStatus === "refund_pending";
+
+  if (!confirmed) {
+    return (
+      <Card className="mx-auto max-w-2xl">
+        <CardContent className="p-8 text-center">
+          <p className={`text-sm font-semibold ${refundPending ? "text-warning" : "text-warning"}`}>Payment status needs attention</p>
+          <h1 className="mt-2 text-2xl font-bold text-foreground">
+            {refundPending ? "Payment received, but order needs review" : "Order is not confirmed yet"}
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-muted">
+            {refundPending
+              ? "The order record shows a refund-pending state. Please check My Orders for the latest authoritative status."
+              : "The authoritative order record does not show a confirmed paid order. Please check My Orders for the latest status."}
+          </p>
+          <div className="mt-6 rounded-xl border border-border bg-surface-muted p-4 text-left text-sm">
+            <p><span className="text-muted">Transaction ID:</span> <span className="font-medium text-foreground">{order.tranId}</span></p>
+            <p className="mt-2"><span className="text-muted">Order status:</span> <span className="font-medium text-foreground">{order.status}</span></p>
+            <p className="mt-2"><span className="text-muted">Payment status:</span> <span className="font-medium text-foreground">{order.paymentStatus}</span></p>
+          </div>
+          <div className="mt-6">
+            <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Go to My Orders</Link>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="mx-auto max-w-2xl">
+      <CardContent className="p-8">
+        <div className="text-center">
+          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-soft text-success" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" className="size-8"><path d="m5 12 4 4 10-10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </div>
+          <p className="mt-5 text-sm font-semibold text-success">Payment successful</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">Your pre-order is confirmed</h1>
+          <p className="mt-3 text-sm leading-6 text-muted">
+            Your payment was validated and the order was confirmed. You can track it from your dashboard.
+          </p>
+        </div>
+
+        <dl className="mt-8 grid gap-4 rounded-xl border border-border bg-surface-muted p-5 sm:grid-cols-2">
+          <div>
+            <dt className="text-sm text-muted">Batch</dt>
+            <dd className="mt-1 font-medium text-foreground">{order.batchTitle}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">Crop</dt>
+            <dd className="mt-1 font-medium text-foreground">{order.cropName}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">Ordered quantity</dt>
+            <dd className="mt-1 font-medium text-foreground">{formatKg(order.quantityKg)} kg</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted">Total amount</dt>
+            <dd className="mt-1 font-medium text-foreground">৳{formatBdt(order.totalAmount)}</dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="text-sm text-muted">Transaction ID</dt>
+            <dd className="mt-1 break-all font-medium text-foreground">{order.tranId}</dd>
+          </div>
+        </dl>
+
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Go to My Orders</Link>
+          <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-5 text-sm font-semibold text-foreground hover:bg-surface-muted">Browse more harvests</Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function PaymentSuccessPage() {
+  return (
+    <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <Suspense fallback={<Card className="mx-auto max-w-2xl"><CardContent className="p-8 text-center"><p className="text-sm text-muted">Loading…</p></CardContent></Card>}>
+        <SuccessContent />
+      </Suspense>
+    </section>
+  );
+}
