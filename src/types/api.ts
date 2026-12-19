@@ -12,6 +12,9 @@ export type CropCategory = (typeof CROP_CATEGORIES)[number];
 export type BatchStatus = "open" | "dispatched" | "delivered" | "cancelled";
 
 export type BatchSort =
+  | "price-asc"
+  | "price-desc"
+  | "harvest-asc"
   | "price_asc"
   | "price_desc"
   | "harvest_asc"

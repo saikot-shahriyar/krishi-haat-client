@@ -20,17 +20,20 @@ import {
 
 const SORT_OPTIONS: { value: BatchSort; label: string }[] = [
   { value: "newest", label: "Newest" },
-  { value: "price_asc", label: "Price: Low to High" },
-  { value: "price_desc", label: "Price: High to Low" },
-  { value: "harvest_asc", label: "Harvest Date: Soonest" },
+  { value: "price-asc", label: "Price: Low to High" },
+  { value: "price-desc", label: "Price: High to Low" },
+  { value: "harvest-asc", label: "Harvest Date: Soonest" },
 ];
 
 const LIMIT = 9;
 
 function parseSort(value: string | null): BatchSort {
-  if (value === "price_asc" || value === "price_desc" || value === "harvest_asc" || value === "harvest_desc" || value === "newest") {
-    return value;
-  }
+  if (value === "price-asc" || value === "price-desc" || value === "harvest-asc") return value;
+  // Backward-compatible aliases (older links)
+  if (value === "price_asc") return "price-asc";
+  if (value === "price_desc") return "price-desc";
+  if (value === "harvest_asc") return "harvest-asc";
+  if (value === "harvest_desc" || value === "newest") return "newest";
   return "newest";
 }
 
@@ -45,20 +48,39 @@ function parsePage(value: string | null): number {
   return parsed;
 }
 
-function buildBatchesHref(params: {
-  search?: string;
-  category?: string;
-  district?: string;
-  sort?: BatchSort;
-  page?: number;
-}) {
-  const sp = new URLSearchParams();
-  const search = params.search?.trim();
-  if (search) sp.set("search", search);
-  if (params.category) sp.set("category", params.category);
-  if (params.district) sp.set("district", params.district);
-  if (params.sort && params.sort !== "newest") sp.set("sort", params.sort);
-  if (params.page && params.page > 1) sp.set("page", String(params.page));
+function buildBatchesHref(
+  current: URLSearchParams,
+  updates: {
+    search?: string;
+    category?: string;
+    district?: string;
+    sort?: BatchSort;
+    page?: number;
+  },
+) {
+  const sp = new URLSearchParams(current.toString());
+  const setOrDelete = (key: string, value: string | undefined, keep: boolean) => {
+    if (keep && value) sp.set(key, value);
+    else sp.delete(key);
+  };
+
+  const search = updates.search?.trim();
+  setOrDelete("search", search, Boolean(search));
+
+  const category = updates.category?.trim();
+  setOrDelete("category", category, Boolean(category));
+
+  const district = updates.district?.trim();
+  setOrDelete("district", district, Boolean(district));
+
+  const sort = updates.sort;
+  if (sort && sort !== "newest") sp.set("sort", sort);
+  else sp.delete("sort");
+
+  const page = updates.page;
+  if (page && page > 1) sp.set("page", String(page));
+  else sp.delete("page");
+
   const qs = sp.toString();
   return qs ? `/batches?${qs}` : "/batches";
 }
@@ -123,7 +145,7 @@ export function BatchesListing() {
 
         // If the requested page is out of range, move to the last valid page while preserving filters.
         if (data.totalPages > 0 && data.page > data.totalPages) {
-          router.replace(buildBatchesHref({ search, category, district, sort, page: data.totalPages }));
+          router.replace(buildBatchesHref(searchParams, { search, category, district, sort, page: data.totalPages }));
           return;
         }
 
@@ -142,7 +164,7 @@ export function BatchesListing() {
   }, [search, category, district, sort, page, reloadKey, router]);
 
   function pushWithFilters(next: { search?: string; category?: string; district?: string; sort?: BatchSort; page?: number }) {
-    const href = buildBatchesHref({
+    const href = buildBatchesHref(searchParams, {
       search: next.search ?? search,
       category: next.category ?? category,
       district: next.district ?? district,
@@ -172,7 +194,10 @@ export function BatchesListing() {
   }
 
   function clearFilters() {
-    router.push(pathname);
+    const sp = new URLSearchParams(searchParams.toString());
+    ["search", "category", "district", "sort", "page"].forEach((k) => sp.delete(k));
+    const qs = sp.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
   }
 
   const hasActiveFilters = Boolean(search || category || district || sort !== "newest");
