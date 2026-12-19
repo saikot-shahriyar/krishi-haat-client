@@ -201,3 +201,110 @@ export interface AiAssistantResponse {
     };
   };
 }
+
+export interface UserOverview {
+  totalOrders: number;
+  activeOrders: number;
+  totalKgPurchased: number;
+  totalSpent: number;
+}
+
+export interface UserOverviewResponse {
+  success: true;
+  message: string;
+  data: { overview: UserOverview };
+}
+
+export interface OperatorStats {
+  totalBatches: number;
+  openBatches: number;
+  totalKgSold: number;
+  totalRevenue: number;
+}
+
+export interface OperatorStatsResponse {
+  success: true;
+  message: string;
+  data: { stats: OperatorStats };
+}
+
+export interface BatchOrdersSummary {
+  totalOrders: number;
+  totalKgSold: number;
+  kgLeft: number;
+  revenue: number;
+}
+
+export interface BatchOrdersResponse {
+  success: true;
+  message: string;
+  data: { orders: Order[]; summary: BatchOrdersSummary };
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  totalOperators: number;
+  pendingOperators: number;
+  totalBatches: number;
+  totalRevenue: number;
+}
+
+export interface AdminStatsResponse {
+  success: true;
+  message: string;
+  data: { stats: AdminStats };
+}
+
+export interface AdminAnalytics {
+  revenueByCategory: Array<{ category: string; totalRevenue: number; totalTransactions: number }>;
+  ordersPerMonth: Array<{ year: number; month: number; totalOrders: number; totalAmount: number }>;
+}
+
+export interface AdminAnalyticsResponse {
+  success: true;
+  message: string;
+  data: { analytics: AdminAnalytics };
+}
+
+export interface AdminUser {
+  _id: string;
+  name?: string;
+  email?: string;
+  image?: string | null;
+  role: "user" | "operator" | "admin";
+  phone?: string | null;
+  district?: string | null;
+  address?: string | null;
+  farmName?: string | null;
+  isVerified?: boolean;
+  createdAt?: string;
+}
+
+export interface PagedResponse<T> {
+  success: true;
+  message: string;
+  data: T;
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export interface ProfileUser {
+  _id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+  role: "user" | "operator" | "admin";
+  phone?: string | null;
+  district?: string | null;
+  address?: string | null;
+  farmName?: string | null;
+  isVerified?: boolean;
+  createdAt?: string | null;
+}
+
+export interface ProfileResponse {
+  success: true;
+  message: string;
+  data: { user: ProfileUser };
+}

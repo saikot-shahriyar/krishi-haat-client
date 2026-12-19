@@ -259,3 +259,153 @@ export async function askHarvestAssistant(message: string, accessToken: string):
 
   return reply;
 }
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function authHeaders(token: string, json = false): HeadersInit {
+  const t = token.trim();
+  if (!t) throw new ApiError("You must be signed in.", 401);
+  return {
+    Authorization: `Bearer ${t}`,
+    ...(json ? { "Content-Type": "application/json" } : {}),
+  };
+}
+
+export async function getMyOverview(token: string) {
+  const res = await apiFetch<import("@/types/api").UserOverviewResponse>("/api/users/me/overview", { headers: authHeaders(token) });
+  if (!res?.success || !res.data?.overview) throw new ApiError("Invalid overview response.", 500);
+  return res.data.overview;
+}
+
+export async function getMyOrdersFiltered(token: string, status?: string) {
+  const res = await apiFetch<import("@/types/api").MyOrdersResponse>("/api/orders/my", { headers: authHeaders(token), query: { status: status || undefined } });
+  if (!res?.success || !Array.isArray(res.data?.orders)) throw new ApiError("Invalid orders response.", 500);
+  return res.data.orders;
+}
+
+export async function getOperatorStats(token: string) {
+  const res = await apiFetch<import("@/types/api").OperatorStatsResponse>("/api/operator/stats", { headers: authHeaders(token) });
+  if (!res?.success || !res.data?.stats) throw new ApiError("Invalid operator stats response.", 500);
+  return res.data.stats;
+}
+
+export async function getMyBatches(token: string, status?: string) {
+  const res = await apiFetch<any>("/api/operator/batches", { headers: authHeaders(token), query: { status: status || undefined, limit: 50 } });
+  if (!res?.success || !Array.isArray(res.data?.batches)) throw new ApiError("Invalid batches response.", 500);
+  return res.data.batches as import("@/types/api").Batch[];
+}
+
+export async function createBatch(token: string, payload: Record<string, unknown>) {
+  const res = await apiFetch<any>("/api/batches", { method: "POST", headers: authHeaders(token, true), body: JSON.stringify(payload) });
+  if (!res?.success || !res.data?.batch) throw new ApiError(getErrorMessage(res, "Failed to create batch."), 500);
+  return res.data.batch as import("@/types/api").Batch;
+}
+
+export async function updateBatch(token: string, id: string, payload: Record<string, unknown>) {
+  const res = await apiFetch<any>(`/api/batches/${encodeURIComponent(id)}`, { method: "PATCH", headers: authHeaders(token, true), body: JSON.stringify(payload) });
+  if (!res?.success || !res.data?.batch) throw new ApiError(getErrorMessage(res, "Failed to update batch."), 500);
+  return res.data.batch as import("@/types/api").Batch;
+}
+
+export async function deleteBatch(token: string, id: string) {
+  const res = await apiFetch<any>(`/api/batches/${encodeURIComponent(id)}`, { method: "DELETE", headers: authHeaders(token) });
+  if (!res?.success) throw new ApiError("Failed to delete batch.", 500);
+  return res;
+}
+
+export async function updateBatchStatus(token: string, id: string, status: string) {
+  const res = await apiFetch<any>(`/api/batches/${encodeURIComponent(id)}/status`, { method: "PATCH", headers: authHeaders(token, true), body: JSON.stringify({ status }) });
+  if (!res?.success || !res.data?.batch) throw new ApiError("Failed to update batch status.", 500);
+  return res.data.batch as import("@/types/api").Batch;
+}
+
+export async function getBatchOrders(token: string, id: string, status?: string) {
+  const res = await apiFetch<import("@/types/api").BatchOrdersResponse>(`/api/batches/${encodeURIComponent(id)}/orders`, { headers: authHeaders(token), query: { status: status || undefined } });
+  if (!res?.success || !Array.isArray(res.data?.orders) || !res.data?.summary) throw new ApiError("Invalid batch orders response.", 500);
+  return res.data;
+}
+
+export async function getAdminStats(token: string) {
+  const res = await apiFetch<import("@/types/api").AdminStatsResponse>("/api/admin/stats", { headers: authHeaders(token) });
+  if (!res?.success || !res.data?.stats) throw new ApiError("Invalid admin stats response.", 500);
+  return res.data.stats;
+}
+
+export async function getAdminAnalytics(token: string) {
+  const res = await apiFetch<import("@/types/api").AdminAnalyticsResponse>("/api/admin/analytics", { headers: authHeaders(token) });
+  if (!res?.success || !res.data?.analytics) throw new ApiError("Invalid admin analytics response.", 500);
+  return res.data.analytics;
+}
+
+export async function getAdminUsers(token: string, query: { role?: string; page?: number; limit?: number } = {}) {
+  const res = await apiFetch<any>("/api/admin/users", { headers: authHeaders(token), query: { role: query.role || undefined, page: query.page, limit: query.limit || 20 } });
+  if (!res?.success || !Array.isArray(res.data?.users)) throw new ApiError("Invalid users response.", 500);
+  return res;
+}
+
+export async function verifyOperatorUser(token: string, id: string, isVerified: boolean) {
+  const res = await apiFetch<any>(`/api/admin/users/${encodeURIComponent(id)}/verify`, { method: "PATCH", headers: authHeaders(token, true), body: JSON.stringify({ isVerified }) });
+  if (!res?.success) throw new ApiError("Failed to update operator verification.", 500);
+  return res.data?.user;
+}
+
+export async function getAdminBatches(token: string, query: { status?: string; page?: number; limit?: number } = {}) {
+  const res = await apiFetch<any>("/api/admin/batches", { headers: authHeaders(token), query: { status: query.status || undefined, page: query.page, limit: query.limit || 20 } });
+  if (!res?.success || !Array.isArray(res.data?.batches)) throw new ApiError("Invalid batches response.", 500);
+  return res;
+}
+
+export async function getAdminPayments(token: string, query: { status?: string; page?: number; limit?: number } = {}) {
+  const res = await apiFetch<any>("/api/admin/payments", { headers: authHeaders(token), query: { status: query.status || undefined, page: query.page, limit: query.limit || 20 } });
+  if (!res?.success || !Array.isArray(res.data?.payments)) throw new ApiError("Invalid payments response.", 500);
+  return res;
+}
+
+export async function getAdminCrops(token: string) {
+  const res = await apiFetch<import("@/types/api").CropListResponse>("/api/crops?all=true", { headers: authHeaders(token) });
+  if (!res?.success || !Array.isArray(res.data?.crops)) throw new ApiError("Invalid crops response.", 500);
+  return res.data.crops;
+}
+
+export async function createCropAdmin(token: string, payload: Record<string, unknown>) {
+  const res = await apiFetch<any>("/api/crops", { method: "POST", headers: authHeaders(token, true), body: JSON.stringify(payload) });
+  if (!res?.success || !res.data?.crop) throw new ApiError(getErrorMessage(res, "Failed to create crop."), 500);
+  return res.data.crop as import("@/types/api").Crop;
+}
+
+export async function updateCropAdmin(token: string, id: string, payload: Record<string, unknown>) {
+  const res = await apiFetch<any>(`/api/crops/${encodeURIComponent(id)}`, { method: "PATCH", headers: authHeaders(token, true), body: JSON.stringify(payload) });
+  if (!res?.success || !res.data?.crop) throw new ApiError(getErrorMessage(res, "Failed to update crop."), 500);
+  return res.data.crop as import("@/types/api").Crop;
+}
+
+export async function deleteCropAdmin(token: string, id: string) {
+  const res = await apiFetch<any>(`/api/crops/${encodeURIComponent(id)}`, { method: "DELETE", headers: authHeaders(token) });
+  if (!res?.success) throw new ApiError("Failed to delete crop.", 500);
+  return res;
+}
+
+export async function getMyProfile(token: string) {
+  const res = await apiFetch<import("@/types/api").ProfileResponse>("/api/users/me", { headers: authHeaders(token) });
+  if (!res?.success || !res.data?.user) throw new ApiError("Invalid profile response.", 500);
+  return res.data.user;
+}
+
+export async function updateMyProfile(token: string, payload: Record<string, unknown>) {
+  const res = await apiFetch<import("@/types/api").ProfileResponse>("/api/users/me", { method: "PATCH", headers: authHeaders(token, true), body: JSON.stringify(payload) });
+  if (!res?.success || !res.data?.user) throw new ApiError(getErrorMessage(res, "Failed to update profile."), 500);
+  return res.data.user;
+}
+
+export async function uploadImageToImgbb(): Promise<string> {
+  // No backend image-upload endpoint exists in this repo; use an image URL.
+  throw new ApiError("Image upload is not configured. Please provide an image URL instead.", 400);
+}
+
+export async function getAuthToken(): Promise<string> {
+  const tokenResult = await (await import("@/lib/auth-client")).authClient.$fetch<{ token?: string }>("/token");
+  const token = tokenResult.data?.token;
+  if (tokenResult.error || typeof token !== "string" || !token.trim()) {
+    throw new ApiError("Your session could not be verified. Please sign in again.", 401);
+  }
+  return token;
+}
