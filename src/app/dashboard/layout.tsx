@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/providers/toast-provider";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 type Role = "user" | "operator" | "admin";
 const menus: Record<Role, { href: string; label: string }[]> = {
@@ -39,6 +41,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
+  const { showToast } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const routeRole = pathname.split("/")[2];
@@ -64,9 +67,18 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   }, [menuOpen]);
 
   async function handleSignOut() {
-    await authClient.signOut();
-    router.push("/");
-    router.refresh();
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        showToast(error.message || "Could not log out. Please try again.", "error");
+        return;
+      }
+      showToast("Logged out successfully.", "success");
+      router.push("/");
+      router.refresh();
+    } catch {
+      showToast("Could not log out. Please try again.", "error");
+    }
   }
 
   if (isPending) {
@@ -92,7 +104,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     <header className="sticky top-0 z-40 flex min-h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
       <div className="flex items-center gap-3">
         <button type="button" aria-label="Toggle dashboard navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="rounded-lg border border-border px-3 py-2 text-sm lg:hidden">☰</button>
-        <Link href="/" className="text-lg font-extrabold text-foreground">Krishi<span className="text-primary">Haat</span></Link>
+        <BrandLogo />
         <span className="hidden text-sm text-muted sm:inline">/ {roleNames[role]} Dashboard</span>
       </div>
       <div className="flex items-center gap-3">

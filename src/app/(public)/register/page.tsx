@@ -6,32 +6,48 @@ import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { getPostAuthDestination, getSafeNextPath, isAuthRole, type AuthRole } from "@/lib/auth-routing";
+import { useToast } from "@/components/providers/toast-provider";
 import { DISTRICTS } from "@/lib/constants";
 
-function getSafeNextPath(value: string | null): string {
-  if (!value) return "/";
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
-  return value;
+const PASSWORD_RULE_MESSAGE =
+  "Password must be at least 6 characters and include at least one uppercase and one lowercase letter.";
+
+function validateRegistrationPassword(password: string): string | null {
+  if (password.length < 6) return PASSWORD_RULE_MESSAGE;
+  if (!/[A-Z]/.test(password)) return PASSWORD_RULE_MESSAGE;
+  if (!/[a-z]/.test(password)) return PASSWORD_RULE_MESSAGE;
+  return null;
 }
 
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = getSafeNextPath(searchParams.get("next") ?? searchParams.get("callbackUrl"));
+  const nextParam = searchParams.get("next") ?? searchParams.get("callbackUrl");
+  const nextPath = getSafeNextPath(nextParam);
+  const { showToast } = useToast();
 
-  const [accountType, setAccountType] = useState<"user" | "operator">("user");
-  const [error, setError] = useState("");
+  const [accountType, setAccountType] = useState<AuthRole>("user");
+  const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
+
+    const passwordValidationError = validateRegistrationPassword(password);
+    if (passwordValidationError) {
+      setPasswordError(passwordValidationError);
+      form.reportValidity();
+      return;
+    }
+
     if (!form.reportValidity()) return;
 
     const formData = new FormData(form);
     const name = String(formData.get("name") || "").trim();
     const email = String(formData.get("email") || "").trim();
-    const password = String(formData.get("password") || "");
     const phone = String(formData.get("phone") || "").trim();
     const district = String(formData.get("district") || "").trim();
     const farmName = String(formData.get("farmName") || "").trim();
@@ -39,7 +55,6 @@ function RegisterForm() {
     // Public registration is limited to buyer/user or operator. Admin is never selectable.
     const role: "user" | "operator" = accountType === "operator" ? "operator" : "user";
 
-    setError("");
     setIsSubmitting(true);
 
     const { data, error: signUpError } = await authClient.signUp.email({
@@ -51,23 +66,35 @@ function RegisterForm() {
       district,
       role,
       ...(role === "operator" ? { farmName } : {}),
-      callbackURL: nextPath,
     } as Parameters<typeof authClient.signUp.email>[0]);
 
     if (signUpError) {
-      setError(signUpError.message || "Could not create account. Please check your details and try again.");
+      const message = signUpError.message || "Could not create account. Please check your details and try again.";
+      showToast(message, "error");
       setIsSubmitting(false);
       return;
     }
 
-    // Server is configured with autoSignIn; when a session exists, continue to next path.
-    if (data?.token || data?.user) {
-      router.push(nextPath);
+    showToast("Account created successfully.", "success");
+
+    // Server is configured with autoSignIn; when a session exists, continue to role dashboard.
+    const { data: sessionData } = await authClient.getSession();
+    const sessionRole = (sessionData?.user as { role?: unknown } | undefined)?.role;
+    const signUpRole = (data?.user as { role?: unknown } | undefined)?.role;
+    const resolvedRole = isAuthRole(sessionRole) ? sessionRole : isAuthRole(signUpRole) ? signUpRole : null;
+
+    if (sessionData?.session || data?.token || data?.user) {
+      if (!resolvedRole) {
+        showToast("Account created, but your role could not be confirmed. Please log in to continue.", "error");
+        router.push(`/login?registered=1${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`);
+        return;
+      }
+      router.push(getPostAuthDestination(nextPath, resolvedRole));
       router.refresh();
       return;
     }
 
-    router.push(`/login?registered=1&next=${encodeURIComponent(nextPath)}`);
+    router.push(`/login?registered=1${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`);
   }
 
   return (
@@ -94,8 +121,16 @@ function RegisterForm() {
             type="password"
             placeholder="Create a strong password"
             autoComplete="new-password"
-            minLength={8}
-            hint="At least 8 characters. Use a strong password you do not reuse elsewhere."
+            minLength={6}
+            value={password}
+            onChange={(e) => {
+              const value = e.target.value;
+              setPassword(value);
+              setPasswordError(value ? validateRegistrationPassword(value) : null);
+            }}
+            onBlur={() => setPasswordError(password ? validateRegistrationPassword(password) : PASSWORD_RULE_MESSAGE)}
+            error={passwordError ?? undefined}
+            hint="At least 6 characters, with at least one uppercase and one lowercase letter."
             required
           />
           <Input label="Phone Number" name="phone" type="tel" placeholder="01XXXXXXXXX" autoComplete="tel" required />
@@ -126,15 +161,13 @@ function RegisterForm() {
             <Input label="Farm / Group Name" name="farmName" placeholder="e.g. Barind Mango Growers" required />
           ) : null}
 
-          {error ? <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
-
           <Button type="submit" fullWidth size="lg" disabled={isSubmitting}>
             {isSubmitting ? "Creating account..." : "Create Account"}
           </Button>
 
           <p className="text-center text-sm text-muted">
             Already have an account?{" "}
-            <Link href={nextPath !== "/" ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"} className="font-semibold text-primary hover:underline">Log in</Link>
+            <Link href={nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"} className="font-semibold text-primary hover:underline">Log in</Link>
           </p>
         </form>
 
@@ -154,4 +187,3 @@ export default function RegisterPage() {
     </Suspense>
   );
 }
-

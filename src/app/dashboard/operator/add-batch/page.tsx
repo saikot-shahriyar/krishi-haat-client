@@ -35,6 +35,7 @@ export default function AddBatchPage() {
     if (!form.title.trim()) e.title = "Title is required.";
     if (!form.description.trim()) e.description = "Description is required.";
     if (!form.image.trim()) e.image = "Image URL is required.";
+    else if (!/^https?:\/\/.+/i.test(form.image.trim())) e.image = "Image URL must be a valid http(s) URL.";
     if (!form.district.trim()) e.district = "District is required.";
     if (!form.harvestDate) e.harvestDate = "Harvest date is required.";
     const nums: Array<[keyof Form,string]> = [["totalKg","Total Kg"],["pricePerKg","Price per Kg"],["minOrderKg","Minimum Order Kg"],["deliveryCharge","Delivery Charge"]];

@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { useToast } from "@/components/providers/toast-provider";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 type UserRole = "user" | "operator" | "admin";
 type NavbarUser = { name: string; role: UserRole; image?: string | null };
@@ -40,6 +42,7 @@ export function Navbar({ user: userProp = null, onSignOut }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
+  const { showToast } = useToast();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const closeMenus = () => { setMobileMenuOpen(false); setProfileOpen(false); };
@@ -72,22 +75,26 @@ export function Navbar({ user: userProp = null, onSignOut }: NavbarProps) {
       onSignOut();
       return;
     }
-    await authClient.signOut();
-    setProfileOpen(false);
-    setMobileMenuOpen(false);
-    router.push("/");
-    router.refresh();
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        showToast(error.message || "Could not log out. Please try again.", "error");
+        return;
+      }
+      showToast("Logged out successfully.", "success");
+      setProfileOpen(false);
+      setMobileMenuOpen(false);
+      router.push("/");
+      router.refresh();
+    } catch {
+      showToast("Could not log out. Please try again.", "error");
+    }
   }
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-surface/95 shadow-sm backdrop-blur">
       <nav aria-label="Main navigation" className="mx-auto flex min-h-18 max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        <Link href="/" onClick={closeMenus} aria-label="KrishiHaat home" className="flex shrink-0 items-center gap-2.5 rounded-md">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" className="size-6"><path d="M19.5 4.5C12 4.5 6 7.1 6 13.1c0 2.5 1.8 4.2 4.2 4.2 6.1 0 9.3-6.1 9.3-12.8Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><path d="M4 20c2.8-5.1 6.3-8.2 11-10.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
-          </span>
-          <span className="text-xl font-extrabold tracking-tight text-foreground">Krishi<span className="text-primary">Haat</span></span>
-        </Link>
+        <BrandLogo onClick={closeMenus} />
         <div className="hidden items-center gap-1 md:flex">
           {publicLinks.map((item) => {
             const active = isActivePath(pathname, item.href);

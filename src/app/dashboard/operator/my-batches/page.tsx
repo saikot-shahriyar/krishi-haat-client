@@ -44,6 +44,7 @@ export default function MyBatchesPage() {
   }
   async function saveEdit(){
     if(!edit) return;
+    if(!edit.image.trim() || !/^https?:\/\/.+/i.test(edit.image.trim())) { showToast("Image URL must be a valid http(s) URL.","error"); return; }
     const totalKg=Number(edit.totalKg); const pricePerKg=Number(edit.pricePerKg); const minOrderKg=Number(edit.minOrderKg); const deliveryCharge=Number(edit.deliveryCharge);
     if([totalKg,pricePerKg,minOrderKg,deliveryCharge].some(n=>!Number.isFinite(n) || n<=0) || !Number.isInteger(minOrderKg)) { showToast("Please enter valid positive numbers.","error"); return; }
     if(totalKg < edit.soldKg){ showToast(`Total kg cannot be lower than already sold kg (${edit.soldKg} kg).`,"error"); return; }

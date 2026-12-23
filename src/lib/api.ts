@@ -396,11 +396,6 @@ export async function updateMyProfile(token: string, payload: Record<string, unk
   return res.data.user;
 }
 
-export async function uploadImageToImgbb(): Promise<string> {
-  // No backend image-upload endpoint exists in this repo; use an image URL.
-  throw new ApiError("Image upload is not configured. Please provide an image URL instead.", 400);
-}
-
 export async function getAuthToken(): Promise<string> {
   const tokenResult = await (await import("@/lib/auth-client")).authClient.$fetch<{ token?: string }>("/token");
   const token = tokenResult.data?.token;

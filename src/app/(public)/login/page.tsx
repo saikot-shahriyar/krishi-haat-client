@@ -2,30 +2,49 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { getPostAuthDestination, getSafeNextPath, isAuthRole, type AuthRole } from "@/lib/auth-routing";
+import { useToast } from "@/components/providers/toast-provider";
 
-function getSafeNextPath(value: string | null): string {
-  if (!value) return "/";
-  // Only allow same-origin relative paths to prevent open redirects.
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
-  return value;
+async function resolvePostLoginRole(signInData: unknown): Promise<AuthRole | null> {
+  const signInRole = (signInData as { user?: { role?: unknown } } | null)?.user?.role;
+  if (isAuthRole(signInRole)) return signInRole;
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { data: sessionData } = await authClient.getSession();
+    const sessionRole = (sessionData?.user as { role?: unknown } | undefined)?.role;
+    if (isAuthRole(sessionRole)) return sessionRole;
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+
+  return null;
 }
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = getSafeNextPath(searchParams.get("next") ?? searchParams.get("callbackUrl"));
+  const nextParam = searchParams.get("next") ?? searchParams.get("callbackUrl");
+  const nextPath = getSafeNextPath(nextParam);
   const registered = searchParams.get("registered") === "1";
   const oauthError = searchParams.get("error");
+  const { showToast } = useToast();
 
-  const [error, setError] = useState(
-    oauthError ? "Google sign-in failed. Please try again or use email and password." : "",
-  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const shownNoticeRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (oauthError && shownNoticeRef.current !== `oauth:${oauthError}`) {
+      shownNoticeRef.current = `oauth:${oauthError}`;
+      showToast("Google sign-in failed. Please try again or use email and password.", "error");
+    } else if (registered && shownNoticeRef.current !== "registered") {
+      shownNoticeRef.current = "registered";
+      showToast("Account created successfully. Please log in to continue.", "success");
+    }
+  }, [oauthError, registered, showToast]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,39 +55,49 @@ function LoginForm() {
     const email = String(formData.get("email") || "").trim();
     const password = String(formData.get("password") || "");
 
-    setError("");
     setIsSubmitting(true);
 
-    const { error: signInError } = await authClient.signIn.email({
+    const { data: signInData, error: signInError } = await authClient.signIn.email({
       email,
       password,
-      callbackURL: nextPath,
     });
 
     if (signInError) {
-      setError(signInError.message || "Could not sign in. Please check your details and try again.");
+      showToast(signInError.message || "Could not sign in. Please check your details and try again.", "error");
       setIsSubmitting(false);
       return;
     }
 
-    router.push(nextPath);
+    const role = await resolvePostLoginRole(signInData);
+    if (!role) {
+      showToast(
+        "Signed in, but your account role could not be confirmed. Please try again or refresh the page.",
+        "error",
+      );
+      setIsSubmitting(false);
+      return;
+    }
+
+    const destination = getPostAuthDestination(nextPath, role);
+    showToast("Logged in successfully.", "success");
+    router.push(destination);
     router.refresh();
   }
 
   async function handleGoogleSignIn() {
-    setError("");
     setIsGoogleLoading(true);
 
+    const callbackURL = `/auth/callback${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`;
     const { error: googleError } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: nextPath,
-      errorCallbackURL: "/login?error=google",
-      // New Google users default to buyer/user role on the server (mapProfileToUser / hook).
-      newUserCallbackURL: nextPath,
+      callbackURL,
+      errorCallbackURL: `/login?error=google${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`,
+      // New Google users default to buyer/user role on the server; redirect is resolved by actual session role.
+      newUserCallbackURL: callbackURL,
     });
 
     if (googleError) {
-      setError(googleError.message || "Google sign-in could not be started.");
+      showToast(googleError.message || "Google sign-in could not be started.", "error");
       setIsGoogleLoading(false);
     }
     // On success BetterAuth redirects the browser to Google.
@@ -84,16 +113,8 @@ function LoginForm() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
-          {registered ? (
-            <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
-              Account created. Please log in to continue.
-            </p>
-          ) : null}
-
           <Input label="Email Address" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
           <Input label="Password" name="password" type="password" placeholder="Enter your password" autoComplete="current-password" required />
-
-          {error ? <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
 
           <Button type="submit" fullWidth size="lg" disabled={isSubmitting || isGoogleLoading}>
             {isSubmitting ? "Logging in..." : "Log In"}
@@ -116,7 +137,7 @@ function LoginForm() {
 
           <p className="text-center text-sm text-muted">
             New to KrishiHaat?{" "}
-            <Link href={nextPath !== "/" ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"} className="font-semibold text-primary hover:underline">
+            <Link href={nextPath ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"} className="font-semibold text-primary hover:underline">
               Create an account
             </Link>
           </p>

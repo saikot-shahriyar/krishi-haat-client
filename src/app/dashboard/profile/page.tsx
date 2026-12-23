@@ -32,6 +32,10 @@ export default function ProfilePage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!profile) return;
+    if (form.image.trim() && !/^https?:\/\/.+/i.test(form.image.trim())) {
+      showToast("Photo URL must be a valid http(s) URL.", "error");
+      return;
+    }
     setSaving(true);
     try {
       const token = await getAuthToken();

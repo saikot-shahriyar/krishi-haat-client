@@ -2,47 +2,73 @@
 
 **Farm-to-Home Harvest Pre-Order Platform**
 
-KrishiHaat is a full-stack web application that connects buyers directly with farmers and agricultural producers. Buyers can browse upcoming harvests, pre-order fresh produce, and pay online. Verified operators manage harvest batches, while administrators manage crops, users, and platform activities.
+KrishiHaat is a full-stack, role-based harvest pre-order platform that connects buyers directly with farmers and agricultural producers in Bangladesh. Buyers can explore upcoming harvests, pre-order fresh produce, and pay securely online. Verified operators manage harvest batches, while administrators manage crops, users, transactions, and platform activities.
 
 ## Live Website
 
-**Live URL:** [Add your actual deployed website URL]
+**Live URL:** 
 
 ## Demo Credentials
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | [Admin Email] | [Admin Password] |
-| Verified Operator | [Operator Email] | [Operator Password] |
-| User (Buyer) | [User Email] | [User Password] |
+Use the following accounts to explore the platform. Replace the placeholders with the actual working credentials before submission.
 
-*Replace placeholders with actual working live-site credentials.*
+| Role              | Email            | Password            |
+| ----------------- | ---------------- | ------------------- |
+| Admin             | [Admin Email]    | [Admin Password]    |
+| Verified Operator | [Operator Email] | [Operator Password] |
+| User (Buyer)      | [User Email]     | [User Password]     |
 
 ## Key Features
 
-- Role-based authentication and dashboards for Users, Operators, and Admins.
-- Browse harvest batches with server-side search, filtering, sorting, and pagination.
-- View harvest details and place pre-orders.
-- Online payment integration using SSLCommerz Sandbox.
-- Verified operators can create and manage harvest batches.
-- Admin can manage crops, users, operator verification, batches, and transactions.
-- AI-powered agricultural assistance using Google Gemini.
-- Responsive design for desktop, tablet, and mobile devices.
-- Atomic stock management to prevent overselling.
+- **Role-Based Authentication:** Separate access and dashboards for Users, Operators, and Admins.
+- **Harvest Batches:** Browse upcoming harvests and view detailed crop, price, availability, and harvest information.
+- **Search, Filter & Sort:** Find batches using server-side search, category and district filters, and sorting options.
+- **Server-Side Pagination:** Browse harvest batches with URL-based pagination.
+- **Pre-Order System:** Place orders with quantity validation and automatic order-total calculation.
+- **Online Payments:** Secure payment processing through SSLCommerz Sandbox.
+- **Stock Management:** Atomic stock updates after payment validation to prevent overselling.
+- **Operator Dashboard:** Manage harvest batches, track orders, and update batch statuses.
+- **Admin Dashboard:** Manage crops and users, verify operators, monitor batches and transactions, and view analytics.
+- **AI Harvest Assistant:** Get agricultural assistance powered by Google Gemini.
+- **Profile Management:** Update profile information and personal details.
+- **Responsive Design:** Optimized for desktop, tablet, and mobile devices.
 
-## Technology Stack & npm Packages
+## Technology Stack
 
-**Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, DaisyUI 5, Framer Motion 15.
+| Area           | Technologies                     |
+| -------------- | -------------------------------- |
+| Frontend       | Next.js 16, React 19, TypeScript |
+| Styling        | Tailwind CSS 4, DaisyUI 5        |
+| Animation      | Framer Motion 15                 |
+| Authentication | BetterAuth 1.7                   |
+| Backend        | Node.js, Express.js              |
+| Database       | MongoDB, Mongoose                |
+| Authorization  | JWT, Role-Based Access Control   |
+| Payment        | SSLCommerz Sandbox               |
+| AI Integration | Google Gemini API                |
+| Charts         | Recharts                         |
 
-**Authentication:** BetterAuth 1.7.
+## Frontend npm Packages
 
-**Development Tools:** ESLint 10, TypeScript 5, `@tailwindcss/turbopack`.
+Main packages used in the client application:
 
-**Other Packages:** `next`, `react`, `react-dom`, `better-auth`, `framer-motion`, `tailwindcss`, `daisyui`, `eslint`, `eslint-config-next`, `@types/node`, `@types/react`, `@types/react-dom`.
-
-**Backend & External Services:** Node.js, Express.js, MongoDB, Mongoose, JWT, SSLCommerz Sandbox, Google Gemini API, ImgBB.
+- `next`
+- `react`
+- `react-dom`
+- `typescript`
+- `tailwindcss`
+- `daisyui`
+- `framer-motion`
+- `better-auth`
+- `recharts`
+- `eslint`
+- `eslint-config-next`
+- `@tailwindcss/turbopack`
+- `@types/node`
+- `@types/react`
+- `@types/react-dom`
 
 ## GitHub Repositories
 
-- **Client (Next.js):** https://github.com/saikot-shahriyar/krishi-haat-client
-- **Server (Express.js):** https://github.com/saikot-shahriyar/krishi-haat-server
+- **Client (Next.js):** [https://github.com/saikot-shahriyar/krishi-haat-client](https://github.com/saikot-shahriyar/krishi-haat-client)
+- **Server (Express.js):** [https://github.com/saikot-shahriyar/krishi-haat-server](https://github.com/saikot-shahriyar/krishi-haat-server)

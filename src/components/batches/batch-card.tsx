@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { SafeImage } from "@/components/ui/safe-image";
 import type { Batch } from "@/types/api";
 
 function formatHarvestDate(value: string): string {
@@ -34,11 +34,10 @@ export function BatchCard({ batch }: BatchCardProps) {
   return (
     <Card className="flex h-full flex-col overflow-hidden transition-shadow duration-200 hover:shadow-md">
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
-        <Image
+        <SafeImage
           src={batch.image}
           alt={batch.title}
           fill
-          unoptimized
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover"
         />

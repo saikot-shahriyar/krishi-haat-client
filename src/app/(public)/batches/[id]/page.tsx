@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { SafeImage } from "@/components/ui/safe-image";
 import { notFound } from "next/navigation";
 import { FadeIn } from "@/components/motion/fade-in";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
@@ -104,12 +104,10 @@ export default async function BatchDetailsPage({ params }: PageProps) {
         <FadeIn>
           <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
             <div className="relative aspect-[4/3] w-full bg-surface-muted">
-              <Image
+              <SafeImage
                 src={batch.image}
                 alt={batch.title}
                 fill
-                unoptimized
-                priority
                 sizes="(max-width: 1024px) 100vw, 60vw"
                 className="object-cover"
               />

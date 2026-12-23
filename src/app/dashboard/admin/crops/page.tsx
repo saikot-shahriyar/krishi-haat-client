@@ -29,6 +29,7 @@ export default function AdminCropsPage() {
 
   async function save(){
     if(!form.name.trim()||!form.image.trim()||!form.season.trim()||!form.description.trim()){ showToast("All fields are required.","error"); return; }
+    if(!/^https?:\/\/.+/i.test(form.image.trim())){ showToast("Image URL must be a valid http(s) URL.","error"); return; }
     setSaving(true);
     try{
       const t=await getAuthToken();
