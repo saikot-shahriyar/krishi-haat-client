@@ -10,17 +10,12 @@ import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, createOrderAndInitiatePayment, getBatchById } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { DISTRICTS } from "@/lib/constants";
+import { isHarvestDatePassed } from "@/lib/harvest-date";
 
 type Role = "user" | "operator" | "admin";
 
 function toRole(value: unknown): Role | null {
   return value === "admin" || value === "operator" || value === "user" ? value : null;
-}
-
-function isHarvestPassed(harvestDate: string): boolean {
-  const date = new Date(harvestDate);
-  if (Number.isNaN(date.getTime())) return false;
-  return date.getTime() < Date.now();
 }
 
 function formatBdt(value: number): string {
@@ -75,7 +70,7 @@ export function PreOrderAction({
   const role = toRole((session?.user as { role?: unknown } | undefined)?.role);
   const soldOut = availableKg <= 0;
   const notOpen = status !== "open";
-  const harvestPassed = isHarvestPassed(harvestDate);
+  const harvestPassed = isHarvestDatePassed(harvestDate);
   const loginHref = `/login?next=${encodeURIComponent(pathname || `/batches/${batchId}`)}`;
 
   const quantityValue = Number(quantityInput);
@@ -189,7 +184,7 @@ export function PreOrderAction({
       if (latestBatch.status !== "open") {
         throw new ApiError("This batch is no longer open for pre-orders.", 400);
       }
-      if (isHarvestPassed(latestBatch.harvestDate)) {
+      if (isHarvestDatePassed(latestBatch.harvestDate)) {
         throw new ApiError("The harvest date for this batch has passed.", 400);
       }
       if (latestBatch.availableKg < quantityValue) {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { BatchCard } from "@/components/batches/batch-card";
 import { FadeIn } from "@/components/motion/fade-in";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
@@ -79,9 +80,70 @@ async function getLatestOpenBatches(): Promise<{ batches: Batch[]; error: string
   }
 }
 
-export default async function HomePage() {
+function LatestHarvestsFallback() {
+  return (
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading latest harvests" aria-busy="true">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <Card key={index} className="h-full overflow-hidden">
+          <div className="aspect-[4/3] animate-pulse bg-surface-muted" />
+          <CardContent className="space-y-3 p-5">
+            <div className="h-3 w-24 animate-pulse rounded bg-surface-muted" />
+            <div className="h-5 w-3/4 animate-pulse rounded bg-surface-muted" />
+            <div className="h-4 w-full animate-pulse rounded bg-surface-muted" />
+            <div className="h-4 w-2/3 animate-pulse rounded bg-surface-muted" />
+            <div className="mt-4 h-10 w-full animate-pulse rounded-md bg-surface-muted" />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+async function LatestHarvests() {
   const { batches, error } = await getLatestOpenBatches();
 
+  if (error) {
+    return (
+      <Card className="p-6 sm:p-8">
+        <p className="text-sm font-semibold text-danger">Could not load latest harvests</p>
+        <p className="mt-2 text-sm leading-6 text-muted">{error}</p>
+        <div className="mt-5">
+          <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+            Browse Harvests
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  if (batches.length === 0) {
+    return (
+      <Card className="px-6 py-12 text-center">
+        <h3 className="text-xl font-bold text-foreground">No open harvests right now</h3>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
+          New harvest batches will appear here when operators list available stock. You can still explore the marketplace.
+        </p>
+        <div className="mt-6">
+          <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+            View All Harvests
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {batches.map((batch) => (
+        <StaggerItem key={batch._id} className="h-full">
+          <BatchCard batch={batch} />
+        </StaggerItem>
+      ))}
+    </StaggerContainer>
+  );
+}
+
+export default function HomePage() {
   return (
     <main>
       {/* Hero */}
@@ -199,37 +261,9 @@ export default async function HomePage() {
         </ScrollReveal>
 
         <div className="mt-8">
-          {error ? (
-            <Card className="p-6 sm:p-8">
-              <p className="text-sm font-semibold text-danger">Could not load latest harvests</p>
-              <p className="mt-2 text-sm leading-6 text-muted">{error}</p>
-              <div className="mt-5">
-                <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
-                  Browse Harvests
-                </Link>
-              </div>
-            </Card>
-          ) : batches.length === 0 ? (
-            <Card className="px-6 py-12 text-center">
-              <h3 className="text-xl font-bold text-foreground">No open harvests right now</h3>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
-                New harvest batches will appear here when operators list available stock. You can still explore the marketplace.
-              </p>
-              <div className="mt-6">
-                <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
-                  View All Harvests
-                </Link>
-              </div>
-            </Card>
-          ) : (
-            <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {batches.map((batch) => (
-                <StaggerItem key={batch._id} className="h-full">
-                  <BatchCard batch={batch} />
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          )}
+          <Suspense fallback={<LatestHarvestsFallback />}>
+            <LatestHarvests />
+          </Suspense>
         </div>
       </section>
 

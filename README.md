@@ -6,7 +6,7 @@ KrishiHaat is a full-stack, role-based harvest pre-order platform that connects 
 
 ## Live Website
 
-**Live URL:** 
+**Live URL:** https://krishi-haat-client-five.vercel.app/
 
 ## Demo Credentials
 
