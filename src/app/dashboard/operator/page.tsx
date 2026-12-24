@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, getAuthToken, getMyProfile, getOperatorStats } from "@/lib/api";
 import type { OperatorStats, ProfileUser } from "@/types/api";
 
@@ -10,6 +11,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export default function OperatorOverviewPage() {
+  const { showToast } = useToast();
   const [stats, setStats] = useState<OperatorStats | null>(null);
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +22,11 @@ export default function OperatorOverviewPage() {
       const token = await getAuthToken();
       const [s, p] = await Promise.all([getOperatorStats(token), getMyProfile(token)]);
       setStats(s); setProfile(p);
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Failed to load dashboard."); }
+    } catch (e) {
+      const message = e instanceof ApiError ? e.message : "Failed to load dashboard.";
+      setError(message);
+      showToast(message, "error");
+    }
     finally { setLoading(false); }
   }
   // eslint-disable-next-line react-hooks/set-state-in-effect

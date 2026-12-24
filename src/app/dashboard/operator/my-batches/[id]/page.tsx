@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, getAuthToken, getBatchOrders } from "@/lib/api";
 import type { BatchOrdersSummary, Order } from "@/types/api";
 
@@ -16,6 +17,7 @@ function payVariant(s:string):"success"|"warning"|"danger"|"outline"{ if(s==="pa
 export default function BatchOrdersPage() {
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === "string" ? params.id : "";
+  const { showToast } = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [summary, setSummary] = useState<BatchOrdersSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function BatchOrdersPage() {
     await Promise.resolve();
     setError(null);
     try{ const t=await getAuthToken(); const res = await getBatchOrders(t, id); setOrders(res.orders); setSummary(res.summary); }
-    catch(e){ setError(e instanceof ApiError ? e.message : "Failed to load batch orders."); }
+    catch(e){ const message = e instanceof ApiError ? e.message : "Failed to load batch orders."; setError(message); showToast(message, "error"); }
     finally{ setLoading(false); }
   }
   // eslint-disable-next-line react-hooks/set-state-in-effect

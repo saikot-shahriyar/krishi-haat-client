@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, getAdminAnalytics, getAdminStats, getAuthToken } from "@/lib/api";
 import type { AdminAnalytics, AdminStats } from "@/types/api";
 
@@ -10,6 +11,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export default function AdminOverviewPage() {
+  const { showToast } = useToast();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +22,11 @@ export default function AdminOverviewPage() {
       const token = await getAuthToken();
       const [s, a] = await Promise.all([getAdminStats(token), getAdminAnalytics(token)]);
       setStats(s); setAnalytics(a);
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Failed to load admin dashboard."); }
+    } catch (e) {
+      const message = e instanceof ApiError ? e.message : "Failed to load admin dashboard.";
+      setError(message);
+      showToast(message, "error");
+    }
     finally { setLoading(false); }
   }
   // eslint-disable-next-line react-hooks/set-state-in-effect

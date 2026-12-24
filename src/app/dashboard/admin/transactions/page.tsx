@@ -3,17 +3,19 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, getAdminPayments, getAuthToken } from "@/lib/api";
 import type { PaymentRecord } from "@/types/api";
 
 export default function AdminTransactionsPage() {
+  const { showToast } = useToast();
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [totalValidRevenue, setTotalValidRevenue] = useState(0);
 
-  async function load(s: string){ await Promise.resolve(); setError(null); try{ const t=await getAuthToken(); const res=await getAdminPayments(t,{status:s||undefined,limit:50}); setPayments(res.data.payments); setTotalValidRevenue(Number(res.data.totalValidRevenue||0)); } catch(e){ setError(e instanceof ApiError?e.message:"Failed to load transactions."); } finally{ setLoading(false);} }
+  async function load(s: string){ await Promise.resolve(); setError(null); try{ const t=await getAuthToken(); const res=await getAdminPayments(t,{status:s||undefined,limit:50}); setPayments(res.data.payments); setTotalValidRevenue(Number(res.data.totalValidRevenue||0)); } catch(e){ const message = e instanceof ApiError?e.message:"Failed to load transactions."; setError(message); showToast(message, "error"); } finally{ setLoading(false);} }
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(()=>{ void load(status); },[status]);
 

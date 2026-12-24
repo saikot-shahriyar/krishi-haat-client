@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, getAuthToken, getMyOrdersFiltered } from "@/lib/api";
 import type { Order } from "@/types/api";
 
@@ -24,6 +25,7 @@ function payBadge(status: string): "success"|"warning"|"danger"|"outline" {
 }
 
 export default function MyOrdersPage() {
+  const { showToast } = useToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<Filter>("All");
   const [loading, setLoading] = useState(true);
@@ -32,7 +34,7 @@ export default function MyOrdersPage() {
   async function load(f: Filter) {
     await Promise.resolve(); setError(null);
     try { const token = await getAuthToken(); setOrders(await getMyOrdersFiltered(token, f === "All" ? undefined : f)); }
-    catch (e) { setError(e instanceof ApiError ? e.message : "Failed to load orders."); }
+    catch (e) { const message = e instanceof ApiError ? e.message : "Failed to load orders."; setError(message); showToast(message, "error"); }
     finally { setLoading(false); }
   }
   // eslint-disable-next-line react-hooks/set-state-in-effect

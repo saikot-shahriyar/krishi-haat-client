@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/components/providers/toast-provider";
 import { getMyOrders } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, getSafeNextPath, isAuthRole } from "@/lib/auth-routing";
@@ -35,7 +36,9 @@ function FailContent() {
   const tranId = (searchParams.get("tranId") ?? "").trim();
   const orderId = (searchParams.get("orderId") ?? "").trim();
   const { data: session, isPending } = authClient.useSession();
+  const { showToast } = useToast();
   const redirectStartedRef = useRef(false);
+  const toastShownRef = useRef<string | null>(null);
   const [batchId, setBatchId] = useState<string | null>(null);
 
   const role = (session?.user as { role?: unknown } | undefined)?.role;
@@ -90,6 +93,14 @@ function FailContent() {
       cancelled = true;
     };
   }, [isAuthorizedUser, tranId, orderId]);
+
+  useEffect(() => {
+    if (!isAuthorizedUser) return;
+    const key = `payment-fail:${reason ?? ""}:${tranId}:${orderId}`;
+    if (toastShownRef.current === key) return;
+    toastShownRef.current = key;
+    showToast("Payment failed. No successful payment was completed.", "error");
+  }, [isAuthorizedUser, reason, tranId, orderId, showToast]);
 
   if (isPending || !isAuthorizedUser) {
     return (

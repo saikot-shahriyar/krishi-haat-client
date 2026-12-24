@@ -81,64 +81,68 @@ function RegisterForm() {
     setAuthActionStarted(true);
     setIsSubmitting(true);
 
-    const { data, error: signUpError } = await authClient.signUp.email({
-      name,
-      email,
-      password,
-      // Additional fields configured on the server (BetterAuth user.additionalFields).
-      phone,
-      district,
-      role,
-      ...(role === "operator" ? { farmName } : {}),
-    } as Parameters<typeof authClient.signUp.email>[0]);
+    try {
+      const { data, error: signUpError } = await authClient.signUp.email({
+        name,
+        email,
+        password,
+        // Additional fields configured on the server (BetterAuth user.additionalFields).
+        phone,
+        district,
+        role,
+        ...(role === "operator" ? { farmName } : {}),
+      } as Parameters<typeof authClient.signUp.email>[0]);
 
-    if (signUpError) {
-      const message = signUpError.message || "Could not create account. Please check your details and try again.";
-      showToast(message, "error");
-      setAuthActionStarted(false);
-      setIsSubmitting(false);
-      return;
-    }
-
-    showToast("Account created successfully.", "success");
-
-    // Server is configured with autoSignIn; continue to the role dashboard only
-    // after the new session is confirmed and synced into the shared BetterAuth store.
-    const { data: sessionData, error: sessionError } = await authClient.getSession();
-    const confirmedSession = sessionData?.session && sessionData?.user ? sessionData : null;
-    let sessionSynchronized = false;
-    if (confirmedSession) {
-      try {
-        // Sync the shared BetterAuth session store before navigating so the
-        // dashboard route guard does not see a stale signed-out snapshot.
-        authClient.hydrateSession(confirmedSession);
-        sessionSynchronized = true;
-      } catch {
-        sessionSynchronized = false;
+      if (signUpError) {
+        const message = signUpError.message || "Could not create account. Please check your details and try again.";
+        showToast(message, "error");
+        setAuthActionStarted(false);
+        return;
       }
-    }
-    const sessionRole = (confirmedSession?.user as { role?: unknown } | undefined)?.role;
-    const signUpRole = (data?.user as { role?: unknown } | undefined)?.role;
-    const resolvedRole = isAuthRole(sessionRole) ? sessionRole : isAuthRole(signUpRole) ? signUpRole : null;
 
-    if (!confirmedSession || sessionError || !sessionSynchronized) {
-      showToast("Account created, but your session could not be confirmed. Please log in to continue.", "error");
+      showToast("Account created successfully.", "success");
+
+      // Server is configured with autoSignIn; continue to the role dashboard only
+      // after the new session is confirmed and synced into the shared BetterAuth store.
+      const { data: sessionData, error: sessionError } = await authClient.getSession();
+      const confirmedSession = sessionData?.session && sessionData?.user ? sessionData : null;
+      let sessionSynchronized = false;
+      if (confirmedSession) {
+        try {
+          // Sync the shared BetterAuth session store before navigating so the
+          // dashboard route guard does not see a stale signed-out snapshot.
+          authClient.hydrateSession(confirmedSession);
+          sessionSynchronized = true;
+        } catch {
+          sessionSynchronized = false;
+        }
+      }
+      const sessionRole = (confirmedSession?.user as { role?: unknown } | undefined)?.role;
+      const signUpRole = (data?.user as { role?: unknown } | undefined)?.role;
+      const resolvedRole = isAuthRole(sessionRole) ? sessionRole : isAuthRole(signUpRole) ? signUpRole : null;
+
+      if (!confirmedSession || sessionError || !sessionSynchronized) {
+        showToast("Account created, but your session could not be confirmed. Please log in to continue.", "error");
+        setAuthActionStarted(false);
+        router.push(`/login?registered=1${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`);
+        return;
+      }
+
+      if (!resolvedRole) {
+        showToast("Account created, but your role could not be confirmed. Please log in to continue.", "error");
+        setAuthActionStarted(false);
+        router.push(`/login?registered=1${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`);
+        return;
+      }
+
+      router.push(getPostAuthDestination(nextPath, resolvedRole));
+      router.refresh();
+    } catch {
+      showToast("Could not create account due to a network error. Please check your connection and try again.", "error");
       setAuthActionStarted(false);
+    } finally {
       setIsSubmitting(false);
-      router.push(`/login?registered=1${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`);
-      return;
     }
-
-    if (!resolvedRole) {
-      showToast("Account created, but your role could not be confirmed. Please log in to continue.", "error");
-      setAuthActionStarted(false);
-      setIsSubmitting(false);
-      router.push(`/login?registered=1${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`);
-      return;
-    }
-
-    router.push(getPostAuthDestination(nextPath, resolvedRole));
-    router.refresh();
   }
 
   return (

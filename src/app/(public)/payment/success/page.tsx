@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/components/providers/toast-provider";
 import { getMyOrders, ApiError } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPathForRole, getSafeNextPath, isAuthRole } from "@/lib/auth-routing";
@@ -32,7 +33,9 @@ function SuccessContent() {
   const tranId = (searchParams.get("tranId") ?? "").trim();
   const orderId = (searchParams.get("orderId") ?? "").trim();
   const { data: session, isPending } = authClient.useSession();
+  const { showToast } = useToast();
   const redirectStartedRef = useRef(false);
+  const toastShownRef = useRef<string | null>(null);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   const role = (session?.user as { role?: unknown } | undefined)?.role;
@@ -104,6 +107,38 @@ function SuccessContent() {
       cancelled = true;
     };
   }, [isAuthorizedUser, tranId, orderId]);
+
+  useEffect(() => {
+    if (state.status === "loading") return;
+
+    let key = "";
+    let message = "";
+    let kind: "success" | "error" | "info" = "info";
+
+    if (state.status === "error" || state.status === "not-found") {
+      key = `payment-success:${state.status}:${tranId}:${orderId}`;
+      message = "Could not confirm order details yet. Please check My Orders.";
+      kind = "error";
+    } else {
+      const confirmed = state.order.status === "confirmed" && state.order.paymentStatus === "paid";
+      const refundPending = state.order.paymentStatus === "refund_pending";
+      key = `payment-success:ready:${state.order._id}:${state.order.status}:${state.order.paymentStatus}`;
+      if (confirmed) {
+        message = "Payment successful. Your pre-order is confirmed.";
+        kind = "success";
+      } else if (refundPending) {
+        message = "Payment received, but the order needs review (refund pending).";
+        kind = "error";
+      } else {
+        message = "Order is not confirmed yet. Please check My Orders for the latest status.";
+        kind = "error";
+      }
+    }
+
+    if (!key || toastShownRef.current === key) return;
+    toastShownRef.current = key;
+    showToast(message, kind);
+  }, [state, showToast, tranId, orderId]);
 
   if (isPending || !isAuthorizedUser) {
     return (

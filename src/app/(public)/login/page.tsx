@@ -81,54 +81,66 @@ function LoginForm() {
     setAuthActionStarted(true);
     setIsSubmitting(true);
 
-    const { data: signInData, error: signInError } = await authClient.signIn.email({
-      email,
-      password,
-    });
+    try {
+      const { data: signInData, error: signInError } = await authClient.signIn.email({
+        email,
+        password,
+      });
 
-    if (signInError) {
-      showToast(signInError.message || "Could not sign in. Please check your details and try again.", "error");
+      if (signInError) {
+        showToast(signInError.message || "Could not sign in. Please check your details and try again.", "error");
+        setAuthActionStarted(false);
+        return;
+      }
+
+      const role = await resolvePostLoginRole(signInData);
+      if (!role) {
+        showToast(
+          "Signed in, but your account role could not be confirmed. Please try again or refresh the page.",
+          "error",
+        );
+        setAuthActionStarted(false);
+        return;
+      }
+
+      const destination = getPostAuthDestination(nextPath, role);
+      showToast("Logged in successfully.", "success");
+      router.push(destination);
+      router.refresh();
+    } catch {
+      showToast("Could not sign in due to a network error. Please check your connection and try again.", "error");
       setAuthActionStarted(false);
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    const role = await resolvePostLoginRole(signInData);
-    if (!role) {
-      showToast(
-        "Signed in, but your account role could not be confirmed. Please try again or refresh the page.",
-        "error",
-      );
-      setAuthActionStarted(false);
-      setIsSubmitting(false);
-      return;
-    }
-
-    const destination = getPostAuthDestination(nextPath, role);
-    showToast("Logged in successfully.", "success");
-    router.push(destination);
-    router.refresh();
   }
 
   async function handleGoogleSignIn() {
     setAuthActionStarted(true);
     setIsGoogleLoading(true);
 
-    const callbackURL = `/auth/callback${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`;
-    const { error: googleError } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL,
-      errorCallbackURL: `/login?error=google${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`,
-      // New Google users default to buyer/user role on the server; redirect is resolved by actual session role.
-      newUserCallbackURL: callbackURL,
-    });
+    try {
+      const callbackURL = `/auth/callback${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`;
+      const { error: googleError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+        errorCallbackURL: `/login?error=google${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`,
+        // New Google users default to buyer/user role on the server; redirect is resolved by actual session role.
+        newUserCallbackURL: callbackURL,
+      });
 
-    if (googleError) {
-      showToast(googleError.message || "Google sign-in could not be started.", "error");
+      if (googleError) {
+        showToast(googleError.message || "Google sign-in could not be started.", "error");
+        setAuthActionStarted(false);
+        return;
+      }
+      // On success BetterAuth redirects the browser to Google.
+    } catch {
+      showToast("Could not start Google sign-in due to a network error. Please try again.", "error");
       setAuthActionStarted(false);
+    } finally {
       setIsGoogleLoading(false);
     }
-    // On success BetterAuth redirects the browser to Google.
   }
 
   return (

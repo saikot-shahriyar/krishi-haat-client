@@ -22,7 +22,7 @@ export default function MyBatchesPage() {
   const [confirm, setConfirm] = useState<{type:"delete"|"cancel"; batch:Batch} | null>(null);
   const [edit, setEdit] = useState<EditState>(null);
 
-  async function load(){ await Promise.resolve(); setError(null); try{ const t=await getAuthToken(); setBatches(await getMyBatches(t)); } catch(e){ setError(e instanceof ApiError?e.message:"Failed to load batches."); } finally{ setLoading(false);} }
+  async function load(){ await Promise.resolve(); setError(null); try{ const t=await getAuthToken(); setBatches(await getMyBatches(t)); } catch(e){ const message = e instanceof ApiError?e.message:"Failed to load batches."; setError(message); showToast(message, "error"); } finally{ setLoading(false);} }
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(()=>{ void load(); },[]);
 

@@ -23,7 +23,11 @@ export default function ProfilePage() {
       const p = await getMyProfile(token);
       setProfile(p);
       setForm({ name: p.name || "", image: p.image || "", phone: p.phone || "", district: p.district || "", address: p.address || "", farmName: p.farmName || "" });
-    } catch (e) { setError(e instanceof ApiError ? e.message : "Failed to load profile."); }
+    } catch (e) {
+      const message = e instanceof ApiError ? e.message : "Failed to load profile.";
+      setError(message);
+      showToast(message, "error");
+    }
     finally { setLoading(false); }
   }
   // eslint-disable-next-line react-hooks/set-state-in-effect

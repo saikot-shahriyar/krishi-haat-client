@@ -3,16 +3,18 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, getAdminBatches, getAuthToken } from "@/lib/api";
 import type { Batch } from "@/types/api";
 
 export default function AdminBatchesPage() {
+  const { showToast } = useToast();
   const [batches, setBatches] = useState<Batch[]>([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function load(s: string){ await Promise.resolve(); setError(null); try{ const t=await getAuthToken(); const res=await getAdminBatches(t,{status:s||undefined,limit:50}); setBatches(res.data.batches);} catch(e){ setError(e instanceof ApiError?e.message:"Failed to load batches."); } finally{ setLoading(false);} }
+  async function load(s: string){ await Promise.resolve(); setError(null); try{ const t=await getAuthToken(); const res=await getAdminBatches(t,{status:s||undefined,limit:50}); setBatches(res.data.batches);} catch(e){ const message = e instanceof ApiError?e.message:"Failed to load batches."; setError(message); showToast(message, "error"); } finally{ setLoading(false);} }
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(()=>{ void load(status); },[status]);
 
