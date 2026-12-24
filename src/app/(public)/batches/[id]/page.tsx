@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { SafeImage } from "@/components/ui/safe-image";
 import { notFound } from "next/navigation";
 import { FadeIn } from "@/components/motion/fade-in";
@@ -52,7 +53,85 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default async function BatchDetailsPage({ params }: PageProps) {
+function BatchDetailsFallback() {
+  return (
+    <section
+      className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14"
+      aria-busy="true"
+      aria-label="Loading harvest batch details"
+    >
+      <div className="mb-6 h-5 w-44 animate-pulse rounded bg-surface-muted" />
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start">
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <div className="aspect-[4/3] w-full animate-pulse bg-surface-muted" />
+        </div>
+
+        <div className="space-y-6">
+          <div className="space-y-3">
+            <div className="h-4 w-24 animate-pulse rounded bg-surface-muted" />
+            <div className="h-9 w-3/4 animate-pulse rounded bg-surface-muted" />
+            <div className="h-4 w-full animate-pulse rounded bg-surface-muted" />
+            <div className="h-4 w-2/3 animate-pulse rounded bg-surface-muted" />
+          </div>
+
+          <Card>
+            <CardContent className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="h-4 w-24 animate-pulse rounded bg-surface-muted" />
+                  <div className="h-9 w-32 animate-pulse rounded bg-surface-muted" />
+                </div>
+                <div className="space-y-2">
+                  <div className="h-4 w-36 animate-pulse rounded bg-surface-muted" />
+                  <div className="h-4 w-32 animate-pulse rounded bg-surface-muted" />
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <div className="h-4 w-full animate-pulse rounded bg-surface-muted" />
+                <div className="h-3 w-full animate-pulse rounded-full bg-surface-muted" />
+                <div className="h-3 w-52 max-w-full animate-pulse rounded bg-surface-muted" />
+              </div>
+
+              <div className="mt-6 border-t border-border pt-6">
+                <div className="h-12 w-40 max-w-full animate-pulse rounded-md bg-surface-muted" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        {Array.from({ length: 2 }, (_, index) => (
+          <Card key={index} className="h-full">
+            <CardContent className="space-y-4 p-5 sm:p-6">
+              <div className="h-5 w-40 animate-pulse rounded bg-surface-muted" />
+              <div className="grid gap-4 sm:grid-cols-2">
+                {Array.from({ length: 4 }, (_, itemIndex) => (
+                  <div key={itemIndex} className="space-y-2">
+                    <div className="h-3 w-20 animate-pulse rounded bg-surface-muted" />
+                    <div className="h-4 w-28 animate-pulse rounded bg-surface-muted" />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function BatchDetailsPage({ params }: PageProps) {
+  return (
+    <Suspense fallback={<BatchDetailsFallback />}>
+      <BatchDetails params={params} />
+    </Suspense>
+  );
+}
+
+async function BatchDetails({ params }: PageProps) {
   const { id } = await params;
   const batchId = typeof id === "string" ? id.trim() : "";
 

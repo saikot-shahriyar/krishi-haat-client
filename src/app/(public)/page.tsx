@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BatchCard } from "@/components/batches/batch-card";
@@ -180,50 +181,21 @@ export default function HomePage() {
           </FadeIn>
 
           <FadeIn delay={0.1} className="relative">
-            <div className="relative mx-auto max-w-xl rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8">
-              <div className="absolute -right-4 -top-4 hidden rounded-2xl bg-accent-soft px-4 py-3 text-sm font-semibold text-warning shadow-sm sm:block">
+            <div className="relative mx-auto max-w-xl rounded-3xl border border-border bg-surface p-3 shadow-sm sm:p-4">
+              <div className="absolute -right-3 -top-3 z-10 hidden rounded-2xl bg-accent-soft px-4 py-3 text-sm font-semibold text-warning shadow-sm sm:block">
                 Seasonal &amp; local
               </div>
-              <svg viewBox="0 0 520 420" className="h-auto w-full" role="img" aria-label="Illustration of farmland, crops, and a harvest basket">
-                <defs>
-                  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#eaf5ec" />
-                    <stop offset="100%" stopColor="#f7f9f5" />
-                  </linearGradient>
-                </defs>
-                <rect x="0" y="0" width="520" height="420" rx="24" fill="url(#sky)" />
-                <circle cx="430" cy="92" r="42" fill="#fff1c9" />
-                <path d="M0 270C70 250 120 250 180 268C250 290 300 300 360 286C410 274 460 280 520 300V420H0V270Z" fill="#dcebd8" />
-                <path d="M0 320C80 300 150 305 220 322C300 342 360 346 430 330C465 322 495 325 520 332V420H0V320Z" fill="#bfd7ba" />
-                <g stroke="#7ea77a" strokeWidth="2" strokeLinecap="round">
-                  <path d="M80 332c30-50 70-50 100 0" fill="none" />
-                  <path d="M190 340c30-50 70-50 100 0" fill="none" />
-                  <path d="M300 332c30-50 70-50 100 0" fill="none" />
-                  <path d="M410 340c25-42 60-42 85 0" fill="none" />
-                </g>
-                <g>
-                  <path d="M250 320V220" stroke="#6b8f5f" strokeWidth="10" strokeLinecap="round" />
-                  <path d="M250 255c-55 0-78-28-78-72 45 0 78 18 78 72Z" fill="#7fb07a" />
-                  <path d="M252 235c0-50 28-78 78-78 0 48-26 78-78 78Z" fill="#4f8f5b" />
-                  <path d="M250 286c-42 0-62-20-62-56 36 0 62 14 62 56Z" fill="#8ec289" />
-                  <path d="M252 276c0-40 22-62 62-62 0 40-22 62-62 62Z" fill="#5ea06a" />
-                </g>
-                <g>
-                  <path d="M120 365h280" stroke="#9a7a55" strokeWidth="10" strokeLinecap="round" />
-                  <path d="M160 365l28-78h144l28 78" fill="#d8b07a" stroke="#b07a45" strokeWidth="6" strokeLinejoin="round" />
-                  <path d="M205 287l-18 78M260 287v78M315 287l18 78" stroke="#b07a45" strokeWidth="4" />
-                  <ellipse cx="260" cy="255" rx="92" ry="28" fill="#f0c98a" stroke="#b07a45" strokeWidth="6" />
-                  <circle cx="225" cy="245" r="16" fill="#e07a5f" />
-                  <circle cx="255" cy="238" r="16" fill="#f2a65a" />
-                  <circle cx="285" cy="242" r="16" fill="#e07a5f" />
-                  <circle cx="305" cy="252" r="14" fill="#7fb07a" />
-                  <circle cx="210" cy="258" r="14" fill="#7fb07a" />
-                </g>
-                <g fill="#4f8f5b">
-                  <path d="M84 170c18-24 40-24 58 0-18 24-40 24-58 0Z" />
-                  <path d="M392 170c18-24 40-24 58 0-18 24-40 24-58 0Z" />
-                </g>
-              </svg>
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface-muted sm:aspect-[3/2]">
+                <Image
+                  src="/hero-farmer-produce.jpg"
+                  alt="Smiling Bangladeshi farmer holding a wooden crate of fresh vegetables in a lush green farm field"
+                  fill
+                  preload
+                  fetchPriority="high"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 640px, 560px"
+                  className="object-cover object-[72%_center] sm:object-center"
+                />
+              </div>
               <div className="mt-4 grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-xl bg-surface-muted p-3">
                   <p className="text-lg font-bold text-foreground">6+</p>
