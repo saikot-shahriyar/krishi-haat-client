@@ -128,6 +128,7 @@ export async function getBatches(query: BatchListQuery = {}): Promise<BatchListR
       sort: query.sort,
       page: query.page,
       limit: query.limit,
+      availableOnly: query.availableOnly === undefined ? undefined : String(query.availableOnly),
     },
   });
 

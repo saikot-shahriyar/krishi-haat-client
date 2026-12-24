@@ -76,6 +76,7 @@ export interface BatchListQuery {
   sort?: BatchSort;
   page?: number;
   limit?: number;
+  availableOnly?: boolean;
 }
 
 export interface BatchListQueryMeta {

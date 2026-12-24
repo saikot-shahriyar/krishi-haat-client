@@ -70,10 +70,8 @@ const benefits = [
 
 async function getLatestOpenBatches(): Promise<{ batches: Batch[]; error: string | null }> {
   try {
-    const response = await getBatches({ page: 1, limit: 9, sort: "newest" });
-    const batches = (response.data?.batches ?? [])
-      .filter((batch) => batch.status === "open" && batch.availableKg > 0)
-      .slice(0, 6);
+    const response = await getBatches({ page: 1, limit: 9, sort: "newest", availableOnly: true });
+    const batches = (response.data?.batches ?? []).slice(0, 6);
     return { batches, error: null };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not load latest harvests.";
