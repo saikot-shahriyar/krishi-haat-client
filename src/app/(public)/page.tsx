@@ -81,7 +81,7 @@ async function getLatestOpenBatches(): Promise<{ batches: Batch[]; error: string
 
 function LatestHarvestsFallback() {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading latest harvests" aria-busy="true">
+    <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading latest harvests" aria-busy="true">
       {Array.from({ length: 6 }).map((_, index) => (
         <Card key={index} className="h-full overflow-hidden">
           <div className="aspect-[4/3] animate-pulse bg-surface-muted" />
@@ -132,7 +132,7 @@ async function LatestHarvests() {
   }
 
   return (
-    <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <StaggerContainer className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {batches.map((batch) => (
         <StaggerItem key={batch._id} className="h-full">
           <BatchCard batch={batch} />
