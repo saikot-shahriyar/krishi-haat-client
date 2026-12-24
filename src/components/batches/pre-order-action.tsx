@@ -88,15 +88,6 @@ export function PreOrderAction({
     [deliveryCharge, pricePerKg, quantityIsValid, quantityValue, totalAmount],
   );
 
-  if (role === "operator" || role === "admin") {
-    return (
-      <div className="rounded-xl border border-border bg-surface-muted p-4">
-        <p className="text-sm font-medium text-foreground">Only buyers can place orders.</p>
-        <p className="mt-1 text-sm text-muted">Operator and admin accounts cannot pre-order harvest batches.</p>
-      </div>
-    );
-  }
-
   let disabledReason = "";
   if (soldOut) disabledReason = "This batch is sold out.";
   else if (notOpen) disabledReason = `This batch is no longer open for pre-orders (${status}).`;
@@ -124,7 +115,7 @@ export function PreOrderAction({
         disabled
         className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground opacity-70 sm:w-auto"
       >
-        Pre-order Now
+        Checking session...
       </button>
     );
   }
@@ -139,6 +130,15 @@ export function PreOrderAction({
           Pre-order Now
         </Link>
         <p className="text-sm text-muted">You&apos;ll be asked to log in before placing an order.</p>
+      </div>
+    );
+  }
+
+  if (role !== "user") {
+    return (
+      <div className="rounded-xl border border-border bg-surface-muted p-4">
+        <p className="text-sm font-medium text-foreground">Only buyer accounts can place orders.</p>
+        <p className="mt-1 text-sm text-muted">This account is not eligible to pre-order harvest batches.</p>
       </div>
     );
   }
