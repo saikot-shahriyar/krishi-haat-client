@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { getMyOrders } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardPathForRole, getSafeNextPath, isAuthRole } from "@/lib/auth-routing";
 
 function friendlyReason(reason: string | null): string {
   switch (reason) {
@@ -27,19 +28,49 @@ function friendlyReason(reason: string | null): string {
 }
 
 function FailContent() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const reason = searchParams.get("reason");
   const tranId = (searchParams.get("tranId") ?? "").trim();
   const orderId = (searchParams.get("orderId") ?? "").trim();
   const { data: session, isPending } = authClient.useSession();
+  const redirectStartedRef = useRef(false);
   const [batchId, setBatchId] = useState<string | null>(null);
+
+  const role = (session?.user as { role?: unknown } | undefined)?.role;
+  const isAuthorizedUser = !isPending && !!session?.user && role === "user";
+  const search = searchParams.toString();
+  const currentPath = `${pathname}${search ? `?${search}` : ""}`;
+  const safeNext = getSafeNextPath(currentPath) ?? pathname;
+
+  useEffect(() => {
+    if (isPending || redirectStartedRef.current) return;
+
+    if (!session?.user) {
+      redirectStartedRef.current = true;
+      router.replace(`/login?next=${encodeURIComponent(safeNext)}`);
+      return;
+    }
+
+    if (role === "operator" || role === "admin") {
+      redirectStartedRef.current = true;
+      router.replace(getDashboardPathForRole(role));
+      return;
+    }
+
+    if (!isAuthRole(role) || role !== "user") {
+      redirectStartedRef.current = true;
+      router.replace(`/login?next=${encodeURIComponent(safeNext)}`);
+    }
+  }, [isPending, session?.user, role, router, safeNext]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      if (isPending) return;
-      if (!session?.user || (!tranId && !orderId)) return;
+      if (!isAuthorizedUser) return;
+      if (!tranId && !orderId) return;
 
       try {
         const tokenResult = await authClient.$fetch<{ token?: string }>("/token");
@@ -48,7 +79,7 @@ function FailContent() {
         const orders = await getMyOrders(token);
         if (cancelled) return;
         const order = orders.find((item) => (tranId && item.tranId === tranId) || (orderId && item._id === orderId));
-        setBatchId(order?.batchId ?? null);
+        if (!cancelled) setBatchId(order?.batchId ?? null);
       } catch {
         // Best-effort lookup only; fallback link remains available.
       }
@@ -58,7 +89,17 @@ function FailContent() {
     return () => {
       cancelled = true;
     };
-  }, [isPending, session?.user, tranId, orderId]);
+  }, [isAuthorizedUser, tranId, orderId]);
+
+  if (isPending || !isAuthorizedUser) {
+    return (
+      <Card className="mx-auto max-w-2xl">
+        <CardContent className="p-8 text-center">
+          <p className="text-sm text-muted" role="status" aria-live="polite">Checking your account…</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const backHref = batchId ? `/batches/${encodeURIComponent(batchId)}` : "/batches";
   const backLabel = batchId ? "Return to batch" : "Browse batches";

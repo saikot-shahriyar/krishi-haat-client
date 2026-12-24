@@ -85,6 +85,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background px-4">
         <p className="text-sm text-muted">Loading your dashboard…</p>
+        {/* Keep dashboard child segments mounted for Next.js instant-navigation validation. */}
+        <div className="hidden" aria-hidden="true">{children}</div>
       </div>
     );
   }
@@ -93,11 +95,12 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-background px-4">
         <p className="text-sm text-muted">Redirecting to login…</p>
+        <div className="hidden" aria-hidden="true">{children}</div>
       </div>
     );
   }
 
-  const wrongRole = requestedRole ? sessionRole !== requestedRole : false;
+  const wrongRole = !!requestedRole && !!sessionRole && sessionRole !== requestedRole;
   const displayName = session.user.name || session.user.email || "Account";
 
   return <div className="min-h-dvh bg-background">

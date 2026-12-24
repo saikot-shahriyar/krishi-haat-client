@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { getMyOrders, ApiError } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { getDashboardPathForRole, getSafeNextPath, isAuthRole } from "@/lib/auth-routing";
 import type { Order } from "@/types/api";
 
 function formatBdt(value: number): string {
@@ -20,27 +21,52 @@ function formatKg(value: number): string {
 
 type LoadState =
   | { status: "loading" }
-  | { status: "unauthenticated" }
   | { status: "error"; message: string }
   | { status: "not-found" }
   | { status: "ready"; order: Order };
 
 function SuccessContent() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const tranId = (searchParams.get("tranId") ?? "").trim();
   const orderId = (searchParams.get("orderId") ?? "").trim();
   const { data: session, isPending } = authClient.useSession();
+  const redirectStartedRef = useRef(false);
   const [state, setState] = useState<LoadState>({ status: "loading" });
+
+  const role = (session?.user as { role?: unknown } | undefined)?.role;
+  const isAuthorizedUser = !isPending && !!session?.user && role === "user";
+  const search = searchParams.toString();
+  const currentPath = `${pathname}${search ? `?${search}` : ""}`;
+  const safeNext = getSafeNextPath(currentPath) ?? pathname;
+
+  useEffect(() => {
+    if (isPending || redirectStartedRef.current) return;
+
+    if (!session?.user) {
+      redirectStartedRef.current = true;
+      router.replace(`/login?next=${encodeURIComponent(safeNext)}`);
+      return;
+    }
+
+    if (role === "operator" || role === "admin") {
+      redirectStartedRef.current = true;
+      router.replace(getDashboardPathForRole(role));
+      return;
+    }
+
+    if (!isAuthRole(role) || role !== "user") {
+      redirectStartedRef.current = true;
+      router.replace(`/login?next=${encodeURIComponent(safeNext)}`);
+    }
+  }, [isPending, session?.user, role, router, safeNext]);
 
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      if (isPending) return;
-      if (!session?.user) {
-        setState({ status: "unauthenticated" });
-        return;
-      }
+      if (!isAuthorizedUser) return;
 
       if (!tranId && !orderId) {
         setState({ status: "not-found" });
@@ -51,6 +77,7 @@ function SuccessContent() {
         const tokenResult = await authClient.$fetch<{ token?: string }>("/token");
         const token = tokenResult.data?.token;
         if (tokenResult.error || typeof token !== "string" || !token.trim()) {
+          if (cancelled) return;
           setState({ status: "error", message: "Could not verify your session. Please sign in and check My Orders." });
           return;
         }
@@ -76,31 +103,23 @@ function SuccessContent() {
     return () => {
       cancelled = true;
     };
-  }, [isPending, session?.user, tranId, orderId]);
+  }, [isAuthorizedUser, tranId, orderId]);
+
+  if (isPending || !isAuthorizedUser) {
+    return (
+      <Card className="mx-auto max-w-2xl">
+        <CardContent className="p-8 text-center">
+          <p className="text-sm text-muted" role="status" aria-live="polite">Checking your account…</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (state.status === "loading") {
     return (
       <Card className="mx-auto max-w-2xl">
         <CardContent className="p-8 text-center">
           <p className="text-sm text-muted" aria-busy="true">Checking your order details…</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (state.status === "unauthenticated") {
-    return (
-      <Card className="mx-auto max-w-2xl">
-        <CardContent className="p-8 text-center">
-          <p className="text-sm font-semibold text-warning">Sign in to confirm your order</p>
-          <h1 className="mt-2 text-2xl font-bold text-foreground">We can&apos;t confirm this payment details without your account.</h1>
-          <p className="mt-3 text-sm leading-6 text-muted">
-            If you completed payment, sign in to view the authoritative order status in My Orders. Do not rely on this page alone as proof of payment.
-          </p>
-          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href={`/login?next=${encodeURIComponent("/dashboard/user/orders")}`} className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Log in to view orders</Link>
-            <Link href="/batches" className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-strong bg-surface px-5 text-sm font-semibold text-foreground hover:bg-surface-muted">Browse batches</Link>
-          </div>
         </CardContent>
       </Card>
     );

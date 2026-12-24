@@ -39,8 +39,23 @@ export default function ProfilePage() {
     setSaving(true);
     try {
       const token = await getAuthToken();
-      const payload: Record<string, string> = { name: form.name.trim(), image: form.image.trim(), phone: form.phone.trim(), district: form.district.trim(), address: form.address.trim() };
-      if (profile.role === "operator") payload.farmName = form.farmName.trim();
+      const payload: Record<string, string> = {};
+      const name = form.name.trim();
+      const image = form.image.trim();
+      const phone = form.phone.trim();
+      const district = form.district.trim();
+      const address = form.address.trim();
+      const farmName = form.farmName.trim();
+      if (name) payload.name = name;
+      if (image) payload.image = image;
+      if (phone) payload.phone = phone;
+      if (district) payload.district = district;
+      if (address) payload.address = address;
+      if (profile.role === "operator" && farmName) payload.farmName = farmName;
+      if (Object.keys(payload).length === 0) {
+        showToast("Please provide at least one profile field to update.", "error");
+        return;
+      }
       const updated = await updateMyProfile(token, payload);
       setProfile(updated);
       // Update BetterAuth session user so navbar/topbar reflect changes without logout.

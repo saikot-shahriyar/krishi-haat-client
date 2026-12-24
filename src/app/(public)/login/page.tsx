@@ -6,7 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { getPostAuthDestination, getSafeNextPath, isAuthRole, type AuthRole } from "@/lib/auth-routing";
+import { getDashboardPathForRole, getPostAuthDestination, getSafeNextPath, isAuthRole, type AuthRole } from "@/lib/auth-routing";
 import { useToast } from "@/components/providers/toast-provider";
 
 async function resolvePostLoginRole(signInData: unknown): Promise<AuthRole | null> {
@@ -31,7 +31,10 @@ function LoginForm() {
   const registered = searchParams.get("registered") === "1";
   const oauthError = searchParams.get("error");
   const { showToast } = useToast();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const redirectStartedRef = useRef(false);
 
+  const [authActionStarted, setAuthActionStarted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const shownNoticeRef = useRef<string | null>(null);
@@ -46,6 +49,26 @@ function LoginForm() {
     }
   }, [oauthError, registered, showToast]);
 
+  useEffect(() => {
+    if (isSessionPending || authActionStarted) return;
+    const role = (session?.user as { role?: unknown } | undefined)?.role;
+    if (!session?.user || !isAuthRole(role)) return;
+    if (redirectStartedRef.current) return;
+    redirectStartedRef.current = true;
+    router.replace(getDashboardPathForRole(role));
+  }, [isSessionPending, session, router, authActionStarted]);
+
+  const sessionRole = (session?.user as { role?: unknown } | undefined)?.role;
+  const hasValidSession = !isSessionPending && !!session?.user && isAuthRole(sessionRole);
+
+  if (isSessionPending || (hasValidSession && !authActionStarted)) {
+    return (
+      <section className="mx-auto flex min-h-[70vh] w-full max-w-6xl items-center justify-center px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <p className="text-sm text-muted" role="status" aria-live="polite">Checking your session…</p>
+      </section>
+    );
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -55,6 +78,7 @@ function LoginForm() {
     const email = String(formData.get("email") || "").trim();
     const password = String(formData.get("password") || "");
 
+    setAuthActionStarted(true);
     setIsSubmitting(true);
 
     const { data: signInData, error: signInError } = await authClient.signIn.email({
@@ -64,6 +88,7 @@ function LoginForm() {
 
     if (signInError) {
       showToast(signInError.message || "Could not sign in. Please check your details and try again.", "error");
+      setAuthActionStarted(false);
       setIsSubmitting(false);
       return;
     }
@@ -74,6 +99,7 @@ function LoginForm() {
         "Signed in, but your account role could not be confirmed. Please try again or refresh the page.",
         "error",
       );
+      setAuthActionStarted(false);
       setIsSubmitting(false);
       return;
     }
@@ -85,6 +111,7 @@ function LoginForm() {
   }
 
   async function handleGoogleSignIn() {
+    setAuthActionStarted(true);
     setIsGoogleLoading(true);
 
     const callbackURL = `/auth/callback${nextPath ? `?next=${encodeURIComponent(nextPath)}` : ""}`;
@@ -98,6 +125,7 @@ function LoginForm() {
 
     if (googleError) {
       showToast(googleError.message || "Google sign-in could not be started.", "error");
+      setAuthActionStarted(false);
       setIsGoogleLoading(false);
     }
     // On success BetterAuth redirects the browser to Google.

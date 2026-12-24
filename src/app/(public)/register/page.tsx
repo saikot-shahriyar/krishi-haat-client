@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { getPostAuthDestination, getSafeNextPath, isAuthRole, type AuthRole } from "@/lib/auth-routing";
+import { getDashboardPathForRole, getPostAuthDestination, getSafeNextPath, isAuthRole, type AuthRole } from "@/lib/auth-routing";
 import { useToast } from "@/components/providers/toast-provider";
 import { DISTRICTS } from "@/lib/constants";
 
@@ -26,11 +26,34 @@ function RegisterForm() {
   const nextParam = searchParams.get("next") ?? searchParams.get("callbackUrl");
   const nextPath = getSafeNextPath(nextParam);
   const { showToast } = useToast();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const redirectStartedRef = useRef(false);
 
+  const [authActionStarted, setAuthActionStarted] = useState(false);
   const [accountType, setAccountType] = useState<AuthRole>("user");
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isSessionPending || authActionStarted) return;
+    const role = (session?.user as { role?: unknown } | undefined)?.role;
+    if (!session?.user || !isAuthRole(role)) return;
+    if (redirectStartedRef.current) return;
+    redirectStartedRef.current = true;
+    router.replace(getDashboardPathForRole(role));
+  }, [isSessionPending, session, router, authActionStarted]);
+
+  const sessionRole = (session?.user as { role?: unknown } | undefined)?.role;
+  const hasValidSession = !isSessionPending && !!session?.user && isAuthRole(sessionRole);
+
+  if (isSessionPending || (hasValidSession && !authActionStarted)) {
+    return (
+      <section className="mx-auto flex min-h-[70vh] w-full max-w-6xl items-center justify-center px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <p className="text-sm text-muted" role="status" aria-live="polite">Checking your session…</p>
+      </section>
+    );
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,6 +78,7 @@ function RegisterForm() {
     // Public registration is limited to buyer/user or operator. Admin is never selectable.
     const role: "user" | "operator" = accountType === "operator" ? "operator" : "user";
 
+    setAuthActionStarted(true);
     setIsSubmitting(true);
 
     const { data, error: signUpError } = await authClient.signUp.email({
@@ -71,6 +95,7 @@ function RegisterForm() {
     if (signUpError) {
       const message = signUpError.message || "Could not create account. Please check your details and try again.";
       showToast(message, "error");
+      setAuthActionStarted(false);
       setIsSubmitting(false);
       return;
     }
@@ -86,6 +111,7 @@ function RegisterForm() {
     if (sessionData?.session || data?.token || data?.user) {
       if (!resolvedRole) {
         showToast("Account created, but your role could not be confirmed. Please log in to continue.", "error");
+        setAuthActionStarted(false);
         router.push(`/login?registered=1${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`);
         return;
       }
