@@ -137,7 +137,7 @@ export function PreOrderAction({
   if (role !== "user") {
     return (
       <div className="rounded-xl border border-border bg-surface-muted p-4">
-        <p className="text-sm font-medium text-foreground">Only buyer accounts can place orders.</p>
+        <p className="text-sm font-medium text-foreground">Only buyers can place orders.</p>
         <p className="mt-1 text-sm text-muted">This account is not eligible to pre-order harvest batches.</p>
       </div>
     );
@@ -279,8 +279,8 @@ export function PreOrderAction({
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
-                <Input label="Name" name="buyerName" value={session.user.name || ""} readOnly disabled />
-                <Input label="Email" name="buyerEmail" value={session.user.email || ""} readOnly disabled />
+                <Input label="Name" name="buyerName" value={session.user.name || ""} readOnly className="bg-surface-muted opacity-70" />
+                <Input label="Email" name="buyerEmail" value={session.user.email || ""} readOnly className="bg-surface-muted opacity-70" />
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
