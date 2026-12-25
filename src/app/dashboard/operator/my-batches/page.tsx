@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Pagination } from "@/components/ui/pagination";
 import { useToast } from "@/components/providers/toast-provider";
 import { ApiError, deleteBatch, getAuthToken, getMyBatches, updateBatch, updateBatchStatus } from "@/lib/api";
 import type { Batch } from "@/types/api";
@@ -16,25 +17,49 @@ type EditState = { id:string; title:string; description:string; image:string; di
 export default function MyBatchesPage() {
   const { showToast } = useToast();
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{type:"delete"|"cancel"; batch:Batch} | null>(null);
   const [edit, setEdit] = useState<EditState>(null);
 
-  async function load(){ await Promise.resolve(); setError(null); try{ const t=await getAuthToken(); setBatches(await getMyBatches(t)); } catch(e){ const message = e instanceof ApiError?e.message:"Failed to load batches."; setError(message); showToast(message, "error"); } finally{ setLoading(false);} }
+  const load = useCallback(async (targetPage: number) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const t = await getAuthToken();
+      const res = await getMyBatches(t, { page: targetPage, limit: 9 });
+      const nextTotalPages = Math.max(1, Number(res.totalPages || 1));
+      if (targetPage > nextTotalPages && res.total > 0) {
+        setPage(nextTotalPages);
+        return;
+      }
+      setBatches(res.data.batches);
+      setTotalPages(nextTotalPages);
+      setPage(Number(res.page || targetPage));
+    } catch (e) {
+      const message = e instanceof ApiError ? e.message : "Failed to load batches.";
+      setError(message);
+      showToast(message, "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(()=>{ void load(); },[]);
+  useEffect(()=>{ void load(page); },[page, load]);
 
   async function doStatus(batch:Batch, status:"dispatched"|"delivered"|"cancelled"){
     setBusyId(batch._id);
-    try{ const t=await getAuthToken(); await updateBatchStatus(t,batch._id,status); showToast(`Batch marked as ${status}.`,"success"); setConfirm(null); await load(); }
+    try{ const t=await getAuthToken(); await updateBatchStatus(t,batch._id,status); showToast(`Batch marked as ${status}.`,"success"); setConfirm(null); await load(page); }
     catch(e){ showToast(e instanceof ApiError?e.message:"Status update failed.","error"); }
     finally{ setBusyId(null); }
   }
   async function doDelete(batch:Batch){
     setBusyId(batch._id);
-    try{ const t=await getAuthToken(); await deleteBatch(t,batch._id); showToast("Batch deleted.","success"); setConfirm(null); await load(); }
+    try{ const t=await getAuthToken(); await deleteBatch(t,batch._id); showToast("Batch deleted.","success"); setConfirm(null); await load(page); }
     catch(e){ showToast(e instanceof ApiError?e.message:"Delete failed.","error"); }
     finally{ setBusyId(null); }
   }
@@ -50,7 +75,7 @@ export default function MyBatchesPage() {
     if(totalKg < edit.soldKg){ showToast(`Total kg cannot be lower than already sold kg (${edit.soldKg} kg).`,"error"); return; }
     if(minOrderKg > totalKg){ showToast("Minimum order kg cannot be greater than total kg.","error"); return; }
     setBusyId(edit.id);
-    try{ const t=await getAuthToken(); await updateBatch(t,edit.id,{ title:edit.title.trim(), description:edit.description.trim(), image:edit.image.trim(), district:edit.district.trim(), harvestDate:edit.harvestDate, totalKg, pricePerKg, minOrderKg, deliveryCharge }); showToast("Batch updated.","success"); setEdit(null); await load(); }
+    try{ const t=await getAuthToken(); await updateBatch(t,edit.id,{ title:edit.title.trim(), description:edit.description.trim(), image:edit.image.trim(), district:edit.district.trim(), harvestDate:edit.harvestDate, totalKg, pricePerKg, minOrderKg, deliveryCharge }); showToast("Batch updated.","success"); setEdit(null); await load(page); }
     catch(e){ showToast(e instanceof ApiError?e.message:"Update failed.","error"); }
     finally{ setBusyId(null); }
   }
@@ -60,10 +85,10 @@ export default function MyBatchesPage() {
   return <div className="space-y-6">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="text-sm font-semibold text-primary">Operator Dashboard</p><h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">My Batches</h1><p className="mt-2 text-sm text-muted">Manage your harvest batches, status, and orders.</p></div>
-      <div className="flex gap-2"><Button variant="outline" onClick={()=>void load()} disabled={loading}>Refresh</Button><Link href="/dashboard/operator/add-batch" className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Add Batch</Link></div>
+      <div className="flex gap-2"><Button variant="outline" onClick={()=>void load(page)} disabled={loading}>Refresh</Button><Link href="/dashboard/operator/add-batch" className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Add Batch</Link></div>
     </div>
     {loading && <div className="space-y-3">{[1,2,3].map(i=><div key={i} className="h-24 animate-pulse rounded-xl border border-border bg-surface-muted" />)}</div>}
-    {error && <Card className="border-danger/20"><CardContent className="p-6"><p className="font-semibold text-danger">Could not load batches</p><p className="mt-2 text-sm text-muted">{error}</p><Button className="mt-4" onClick={()=>void load()}>Try again</Button></CardContent></Card>}
+    {error && <Card className="border-danger/20"><CardContent className="p-6"><p className="font-semibold text-danger">Could not load batches</p><p className="mt-2 text-sm text-muted">{error}</p><Button className="mt-4" onClick={()=>void load(page)}>Try again</Button></CardContent></Card>}
     {!loading && !error && batches.length===0 && <Card><CardContent className="p-8 text-center"><h2 className="text-lg font-semibold text-foreground">No batches yet</h2><p className="mt-2 text-sm text-muted">Create your first harvest batch to start receiving pre-orders.</p></CardContent></Card>}
     {!loading && !error && batches.length>0 && <div className="space-y-4">{batches.map(b=>{ const sold=Math.max(0,(b.totalKg||0)-(b.availableKg||0)); return <Card key={b._id}><CardContent className="p-4 sm:p-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="flex gap-4 min-w-0">{b.image ? <img src={b.image} alt="" className="size-20 rounded-lg object-cover border border-border shrink-0" /> : <div className="size-20 rounded-lg bg-surface-muted border border-border shrink-0" />}<div className="min-w-0">
@@ -77,9 +102,17 @@ export default function MyBatchesPage() {
         {b.status==="open" && <Button variant="outline" onClick={()=>void doStatus(b,"dispatched")} disabled={busyId===b._id}>Mark Dispatched</Button>}
         {b.status==="dispatched" && <Button variant="outline" onClick={()=>void doStatus(b,"delivered")} disabled={busyId===b._id}>Mark Delivered</Button>}
         {b.status==="open" && <Button variant="danger" onClick={()=>setConfirm({type:"cancel",batch:b})} disabled={busyId===b._id}>Cancel Batch</Button>}
-        <Button variant="ghost" onClick={()=>setConfirm({type:"delete",batch:b})} disabled={busyId===b._id}>Delete</Button>
+        {Number(b.confirmedOrdersCount || 0) > 0 ? (
+          <div className="flex flex-col items-start gap-1">
+            <Button variant="ghost" disabled title="Cannot delete: confirmed orders exist.">Delete</Button>
+            <span className="text-xs text-muted">Cannot delete: confirmed orders exist.</span>
+          </div>
+        ) : (
+          <Button variant="ghost" onClick={()=>setConfirm({type:"delete",batch:b})} disabled={busyId===b._id}>Delete</Button>
+        )}
       </div>
     </div></CardContent></Card>; })}</div>}
+    {!loading && !error && batches.length>0 && <Pagination page={page} totalPages={totalPages} onPageChange={setPage} disabled={loading} />}
 
     {confirm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true"><Card className="w-full max-w-lg"><CardContent className="p-6 space-y-4">
       <h2 className="text-lg font-semibold text-foreground">{confirm.type==="delete"?"Delete batch?":"Cancel this batch?"}</h2>

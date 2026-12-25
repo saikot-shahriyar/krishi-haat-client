@@ -10,6 +10,17 @@ import type { Crop, ProfileUser } from "@/types/api";
 type Form = { cropId: string; title: string; description: string; image: string; district: string; harvestDate: string; totalKg: string; pricePerKg: string; minOrderKg: string; deliveryCharge: string; };
 const initial: Form = { cropId:"", title:"", description:"", image:"", district:"", harvestDate:"", totalKg:"", pricePerKg:"", minOrderKg:"", deliveryCharge:"" };
 
+function getBdToday(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+function getBdTomorrow(): string {
+  const [y, m, d] = getBdToday().split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + 1);
+  return dt.toISOString().slice(0, 10);
+}
+
 export default function AddBatchPage() {
   const router = useRouter();
   const { showToast } = useToast();
@@ -28,6 +39,8 @@ export default function AddBatchPage() {
     finally { setLoading(false); }
   })(); }, []);
 
+  const minHarvestDate = getBdTomorrow();
+
   function set<K extends keyof Form>(k: K, v: string){ setForm(p=>({...p,[k]:v})); setErrors(p=>{const n={...p}; delete n[k]; return n;}); }
   function validate() {
     const e: Record<string,string> = {};
@@ -38,6 +51,7 @@ export default function AddBatchPage() {
     else if (!/^https?:\/\/.+/i.test(form.image.trim())) e.image = "Image URL must be a valid http(s) URL.";
     if (!form.district.trim()) e.district = "District is required.";
     if (!form.harvestDate) e.harvestDate = "Harvest date is required.";
+    else if (form.harvestDate <= getBdToday()) e.harvestDate = "Harvest date must be a future date (Bangladesh calendar).";
     const nums: Array<[keyof Form,string]> = [["totalKg","Total Kg"],["pricePerKg","Price per Kg"],["minOrderKg","Minimum Order Kg"],["deliveryCharge","Delivery Charge"]];
     for (const [k,label] of nums) { const n = Number(form[k]); if (!form[k] || !Number.isFinite(n) || n <= 0 || (k==="minOrderKg" && !Number.isInteger(n))) e[k] = `${label} must be a positive number.`; }
     if (!e.minOrderKg && !e.totalKg && Number(form.minOrderKg) > Number(form.totalKg)) e.minOrderKg = "Minimum order kg cannot be greater than total kg.";
@@ -80,7 +94,7 @@ export default function AddBatchPage() {
         <div className="sm:col-span-2"><label className="text-sm font-medium text-foreground">Description *</label><textarea className={input} rows={4} value={form.description} onChange={e=>set("description",e.target.value)} maxLength={1000} />{err("description")}</div>
         <div><label className="text-sm font-medium text-foreground">Image URL *</label><input className={input} value={form.image} onChange={e=>set("image",e.target.value)} placeholder="https://..." />{err("image")}</div>
         <div><label className="text-sm font-medium text-foreground">District *</label><input className={input} value={form.district} onChange={e=>set("district",e.target.value)} />{err("district")}</div>
-        <div><label className="text-sm font-medium text-foreground">Harvest Date *</label><input type="date" className={input} value={form.harvestDate} onChange={e=>set("harvestDate",e.target.value)} />{err("harvestDate")}</div>
+        <div><label className="text-sm font-medium text-foreground">Harvest Date *</label><input type="date" className={input} min={minHarvestDate} value={form.harvestDate} onChange={e=>set("harvestDate",e.target.value)} />{err("harvestDate")}</div>
         <div><label className="text-sm font-medium text-foreground">Total Kg *</label><input type="number" min="1" step="any" className={input} value={form.totalKg} onChange={e=>set("totalKg",e.target.value)} />{err("totalKg")}</div>
         <div><label className="text-sm font-medium text-foreground">Price per Kg (BDT) *</label><input type="number" min="1" step="any" className={input} value={form.pricePerKg} onChange={e=>set("pricePerKg",e.target.value)} />{err("pricePerKg")}</div>
         <div><label className="text-sm font-medium text-foreground">Minimum Order Kg *</label><input type="number" min="1" step="1" className={input} value={form.minOrderKg} onChange={e=>set("minOrderKg",e.target.value)} />{err("minOrderKg")}</div>

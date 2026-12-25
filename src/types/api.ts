@@ -52,6 +52,7 @@ export interface Batch {
   operatorEmail: string;
   farmName: string;
   createdAt: string;
+  confirmedOrdersCount?: number;
 }
 
 export interface ApiSuccessResponse<TData> {

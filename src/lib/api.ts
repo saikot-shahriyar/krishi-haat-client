@@ -289,10 +289,13 @@ export async function getOperatorStats(token: string) {
   return res.data.stats;
 }
 
-export async function getMyBatches(token: string, status?: string) {
-  const res = await apiFetch<any>("/api/operator/batches", { headers: authHeaders(token), query: { status: status || undefined, limit: 50 } });
+export async function getMyBatches(token: string, query: { status?: string; page?: number; limit?: number } = {}) {
+  const res = await apiFetch<any>("/api/operator/batches", {
+    headers: authHeaders(token),
+    query: { status: query.status || undefined, page: query.page, limit: query.limit ?? 9 },
+  });
   if (!res?.success || !Array.isArray(res.data?.batches)) throw new ApiError("Invalid batches response.", 500);
-  return res.data.batches as import("@/types/api").Batch[];
+  return res as import("@/types/api").PagedResponse<{ batches: import("@/types/api").Batch[] }>;
 }
 
 export async function createBatch(token: string, payload: Record<string, unknown>) {
@@ -338,9 +341,12 @@ export async function getAdminAnalytics(token: string) {
 }
 
 export async function getAdminUsers(token: string, query: { role?: string; page?: number; limit?: number } = {}) {
-  const res = await apiFetch<any>("/api/admin/users", { headers: authHeaders(token), query: { role: query.role || undefined, page: query.page, limit: query.limit || 20 } });
+  const res = await apiFetch<any>("/api/admin/users", {
+    headers: authHeaders(token),
+    query: { role: query.role || undefined, page: query.page, limit: query.limit ?? 9 },
+  });
   if (!res?.success || !Array.isArray(res.data?.users)) throw new ApiError("Invalid users response.", 500);
-  return res;
+  return res as import("@/types/api").PagedResponse<{ users: import("@/types/api").AdminUser[] }>;
 }
 
 export async function verifyOperatorUser(token: string, id: string, isVerified: boolean) {
@@ -350,15 +356,21 @@ export async function verifyOperatorUser(token: string, id: string, isVerified: 
 }
 
 export async function getAdminBatches(token: string, query: { status?: string; page?: number; limit?: number } = {}) {
-  const res = await apiFetch<any>("/api/admin/batches", { headers: authHeaders(token), query: { status: query.status || undefined, page: query.page, limit: query.limit || 20 } });
+  const res = await apiFetch<any>("/api/admin/batches", {
+    headers: authHeaders(token),
+    query: { status: query.status || undefined, page: query.page, limit: query.limit ?? 9 },
+  });
   if (!res?.success || !Array.isArray(res.data?.batches)) throw new ApiError("Invalid batches response.", 500);
-  return res;
+  return res as import("@/types/api").PagedResponse<{ batches: import("@/types/api").Batch[] }>;
 }
 
 export async function getAdminPayments(token: string, query: { status?: string; page?: number; limit?: number } = {}) {
-  const res = await apiFetch<any>("/api/admin/payments", { headers: authHeaders(token), query: { status: query.status || undefined, page: query.page, limit: query.limit || 20 } });
+  const res = await apiFetch<any>("/api/admin/payments", {
+    headers: authHeaders(token),
+    query: { status: query.status || undefined, page: query.page, limit: query.limit ?? 9 },
+  });
   if (!res?.success || !Array.isArray(res.data?.payments)) throw new ApiError("Invalid payments response.", 500);
-  return res;
+  return res as import("@/types/api").PagedResponse<{ payments: import("@/types/api").PaymentRecord[]; totalValidRevenue?: number }>;
 }
 
 export async function getAdminCrops(token: string) {

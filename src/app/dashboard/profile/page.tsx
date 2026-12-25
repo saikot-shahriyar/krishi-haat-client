@@ -17,12 +17,23 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function syncForm(p: ProfileUser) {
+    setForm({
+      name: p.name || "",
+      image: p.image || "",
+      phone: p.phone || "",
+      district: p.district || "",
+      address: p.address || "",
+      farmName: p.farmName || "",
+    });
+  }
+
   async function load() { await Promise.resolve(); setError(null);
     try {
       const token = await getAuthToken();
       const p = await getMyProfile(token);
       setProfile(p);
-      setForm({ name: p.name || "", image: p.image || "", phone: p.phone || "", district: p.district || "", address: p.address || "", farmName: p.farmName || "" });
+      syncForm(p);
     } catch (e) {
       const message = e instanceof ApiError ? e.message : "Failed to load profile.";
       setError(message);
@@ -36,38 +47,74 @@ export default function ProfilePage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!profile) return;
-    if (form.image.trim() && !/^https?:\/\/.+/i.test(form.image.trim())) {
+    const name = form.name.trim();
+    if (!name) { showToast("Name is required.", "error"); return; }
+    const image = form.image.trim();
+    if (image && !/^https?:\/\/.+/i.test(image)) {
       showToast("Photo URL must be a valid http(s) URL.", "error");
       return;
     }
+
+    const payload: Record<string, string | null> = {};
+    const prev = {
+      name: profile.name || "",
+      image: profile.image || "",
+      phone: profile.phone || "",
+      district: profile.district || "",
+      address: profile.address || "",
+      farmName: profile.farmName || "",
+    };
+
+    if (name !== prev.name) payload.name = name;
+
+    const optionalKeys = ["image", "phone", "district", "address"] as const;
+    for (const key of optionalKeys) {
+      const next = form[key].trim();
+      if (next !== prev[key]) payload[key] = next === "" ? null : next;
+    }
+    if (profile.role === "operator") {
+      const nextFarm = form.farmName.trim();
+      if (nextFarm !== prev.farmName) payload.farmName = nextFarm === "" ? null : nextFarm;
+    }
+
+    if (Object.keys(payload).length === 0) {
+      showToast("No profile changes to save.", "info");
+      return;
+    }
+
     setSaving(true);
     try {
       const token = await getAuthToken();
-      const payload: Record<string, string> = {};
-      const name = form.name.trim();
-      const image = form.image.trim();
-      const phone = form.phone.trim();
-      const district = form.district.trim();
-      const address = form.address.trim();
-      const farmName = form.farmName.trim();
-      if (name) payload.name = name;
-      if (image) payload.image = image;
-      if (phone) payload.phone = phone;
-      if (district) payload.district = district;
-      if (address) payload.address = address;
-      if (profile.role === "operator" && farmName) payload.farmName = farmName;
-      if (Object.keys(payload).length === 0) {
-        showToast("Please provide at least one profile field to update.", "error");
-        return;
-      }
       const updated = await updateMyProfile(token, payload);
       setProfile(updated);
-      // Update BetterAuth session user so navbar/topbar reflect changes without logout.
-      try { await authClient.updateUser({ name: updated.name || undefined, image: updated.image || undefined }); } catch { /* ignore; backend profile is already saved */ }
-      router.refresh();
-      showToast("Profile updated successfully.", "success");
-    } catch (err) { showToast(err instanceof ApiError ? err.message : "Failed to update profile.", "error"); }
-    finally { setSaving(false); }
+      syncForm(updated);
+
+      // Keep BetterAuth session (navbar/topbar) in sync with saved profile.
+      try {
+        const sessionUpdate: { name?: string; image?: string } = {};
+        if (Object.prototype.hasOwnProperty.call(payload, "name")) sessionUpdate.name = updated.name || "";
+        if (Object.prototype.hasOwnProperty.call(payload, "image")) sessionUpdate.image = updated.image || "";
+        if (Object.keys(sessionUpdate).length > 0) {
+          const result = await authClient.updateUser(sessionUpdate);
+          if (result?.error) {
+            throw new Error(result.error.message || "Session update failed.");
+          }
+        }
+        router.refresh();
+        showToast("Profile updated successfully.", "success");
+      } catch (sessionError) {
+        router.refresh();
+        showToast(
+          "Profile saved, but the session display could not be refreshed. Please reload the page to see updated name/photo.",
+          "error"
+        );
+        console.error("BetterAuth session sync failed after profile update:", sessionError);
+      }
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : "Failed to update profile.", "error");
+    } finally {
+      setSaving(false);
+    }
   }
 
   const input = "w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground";
@@ -80,14 +127,14 @@ export default function ProfilePage() {
     {!loading && !error && profile && <Card><CardContent className="p-6">
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <div><label className="text-sm font-medium text-foreground">Name</label><input className={input} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required /></div>
-        <div><label className="text-sm font-medium text-foreground">Photo URL</label><input className={input} value={form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="https://..." /></div>
-        <div><label className="text-sm font-medium text-foreground">Phone</label><input className={input} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} /></div>
-        <div><label className="text-sm font-medium text-foreground">District</label><input className={input} value={form.district} onChange={e=>setForm({...form,district:e.target.value})} /></div>
-        <div className="sm:col-span-2"><label className="text-sm font-medium text-foreground">Address</label><textarea className={input} rows={3} value={form.address} onChange={e=>setForm({...form,address:e.target.value})} /></div>
-        {profile.role === "operator" && <div className="sm:col-span-2"><label className="text-sm font-medium text-foreground">Farm Name</label><input className={input} value={form.farmName} onChange={e=>setForm({...form,farmName:e.target.value})} /></div>}
+        <div><label className="text-sm font-medium text-foreground">Photo URL <span className="font-normal text-muted">(optional)</span></label><input className={input} value={form.image} onChange={e=>setForm({...form,image:e.target.value})} placeholder="https://..." /><p className="mt-1 text-xs text-muted">Leave empty to remove your photo.</p></div>
+        <div><label className="text-sm font-medium text-foreground">Phone <span className="font-normal text-muted">(optional)</span></label><input className={input} value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} /></div>
+        <div><label className="text-sm font-medium text-foreground">District <span className="font-normal text-muted">(optional)</span></label><input className={input} value={form.district} onChange={e=>setForm({...form,district:e.target.value})} /></div>
+        <div className="sm:col-span-2"><label className="text-sm font-medium text-foreground">Address <span className="font-normal text-muted">(optional)</span></label><textarea className={input} rows={3} value={form.address} onChange={e=>setForm({...form,address:e.target.value})} /></div>
+        {profile.role === "operator" && <div className="sm:col-span-2"><label className="text-sm font-medium text-foreground">Farm Name <span className="font-normal text-muted">(optional)</span></label><input className={input} value={form.farmName} onChange={e=>setForm({...form,farmName:e.target.value})} /></div>}
         <div><label className="text-sm font-medium text-foreground">Email (read-only)</label><input className={ro} value={profile.email || ""} readOnly /></div>
         <div><label className="text-sm font-medium text-foreground">Role (read-only)</label><input className={ro} value={profile.role} readOnly /></div>
-        <div className="sm:col-span-2 flex gap-3 pt-2"><Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save Profile"}</Button><Button type="button" variant="outline" onClick={() => void load()} disabled={saving}>Reset</Button></div>
+        <div className="sm:col-span-2 flex gap-3 pt-2"><Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save Profile"}</Button><Button type="button" variant="outline" onClick={() => { if (profile) syncForm(profile); }} disabled={saving}>Reset</Button></div>
       </form>
     </CardContent></Card>}
   </div>;

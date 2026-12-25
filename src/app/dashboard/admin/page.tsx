@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/providers/toast-provider";
@@ -8,6 +9,10 @@ import type { AdminAnalytics, AdminStats } from "@/types/api";
 
 function Stat({ label, value }: { label: string; value: string }) {
   return <Card><CardContent className="p-5"><p className="text-sm text-muted">{label}</p><p className="mt-2 text-2xl font-bold text-foreground">{value}</p></CardContent></Card>;
+}
+
+function formatBdt(value: number) {
+  return `৳${Number(value || 0).toLocaleString("en-BD")}`;
 }
 
 export default function AdminOverviewPage() {
@@ -32,7 +37,11 @@ export default function AdminOverviewPage() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, []);
 
-  const maxRevenue = Math.max(1, ...(analytics?.revenueByCategory.map(x => x.totalRevenue) || [1]));
+  const revenueData = (analytics?.revenueByCategory || []).map((item) => ({
+    category: item.category,
+    totalRevenue: Number(item.totalRevenue || 0),
+    totalTransactions: Number(item.totalTransactions || 0),
+  }));
 
   return <div className="space-y-6">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -46,21 +55,48 @@ export default function AdminOverviewPage() {
       <Stat label="Total Users" value={String(stats.totalUsers)} />
       <Stat label="Total Operators" value={`${stats.totalOperators} (${stats.pendingOperators} pending)`} />
       <Stat label="Total Batches" value={String(stats.totalBatches)} />
-      <Stat label="Total Revenue (BDT)" value={`৳${stats.totalRevenue.toLocaleString("en-BD")}`} />
+      <Stat label="Total Revenue (BDT)" value={formatBdt(stats.totalRevenue)} />
     </div>}
 
     {!loading && !error && analytics && <div className="grid gap-6 lg:grid-cols-2">
       <Card><CardContent className="p-6">
         <h2 className="text-lg font-semibold text-foreground">Revenue by Crop Category</h2>
         <p className="mt-1 text-sm text-muted">Based on valid payment records.</p>
-        {analytics.revenueByCategory.length === 0 ? <p className="mt-6 text-sm text-muted">No revenue data yet.</p> : <div className="mt-6 space-y-4">
-          {analytics.revenueByCategory.map(item => (
-            <div key={item.category}>
-              <div className="flex items-center justify-between gap-4 text-sm"><span className="font-medium text-foreground">{item.category}</span><span className="text-muted">৳{item.totalRevenue.toLocaleString("en-BD")} ({item.totalTransactions})</span></div>
-              <div className="mt-2 h-3 rounded-full bg-surface-muted overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(4, (item.totalRevenue / maxRevenue) * 100)}%` }} /></div>
+        {revenueData.length === 0 ? <p className="mt-6 text-sm text-muted">No revenue data yet.</p> : (
+          <>
+            <div className="mt-6 h-72 w-full" role="img" aria-label="Bar chart showing revenue by crop category in BDT">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={revenueData} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="category" tick={{ fontSize: 12 }} interval={0} />
+                  <YAxis tick={{ fontSize: 12 }} tickFormatter={(value) => `৳${Number(value).toLocaleString("en-BD")}`} width={90} />
+                  <Tooltip
+                    formatter={(value: number | string, name: string, item) => {
+                      if (name === "totalRevenue") {
+                        const tx = (item?.payload as { totalTransactions?: number } | undefined)?.totalTransactions ?? 0;
+                        return [`${formatBdt(Number(value))} (${tx} transactions)`, "Revenue"];
+                      }
+                      return [value, name];
+                    }}
+                    labelFormatter={(label) => `Category: ${label}`}
+                  />
+                  <Bar dataKey="totalRevenue" name="totalRevenue" fill="var(--color-primary)" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          ))}
-        </div>}
+            <div className="sr-only">
+              <table>
+                <caption>Revenue by crop category</caption>
+                <thead><tr><th>Category</th><th>Revenue (BDT)</th><th>Transactions</th></tr></thead>
+                <tbody>
+                  {revenueData.map((item) => (
+                    <tr key={item.category}><td>{item.category}</td><td>{item.totalRevenue}</td><td>{item.totalTransactions}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </CardContent></Card>
 
       <Card><CardContent className="p-6">
