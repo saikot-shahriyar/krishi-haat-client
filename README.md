@@ -29,9 +29,21 @@ Use the following accounts to explore the platform. Replace the placeholders wit
 - **Stock Management:** Atomic stock updates after payment validation to prevent overselling.
 - **Operator Dashboard:** Manage harvest batches, track orders, and update batch statuses.
 - **Admin Dashboard:** Manage crops and users, verify operators, monitor batches and transactions, and view analytics.
-- **AI Harvest Assistant:** Get agricultural assistance powered by Google Gemini.
+- **AI Harvest Assistant:** Get agricultural guidance and personalized harvest recommendations powered by Google Gemini using real-time batch information from the database.
 - **Profile Management:** Update profile information and personal details.
 - **Responsive Design:** Optimized for desktop, tablet, and mobile devices.
+
+## AI Harvest Assistant
+
+KrishiHaat includes an AI-powered Harvest Assistant that helps buyers with harvest-related questions and finding suitable available harvest batches.
+
+**How it works:**
+
+- **Google Gemini Integration:** Uses Google Gemini API through the Express.js backend. The Gemini API key is stored on the server and is never exposed to the frontend.
+- **Real Database Context:** Retrieves relevant harvest batch information from MongoDB and provides it to Gemini as context when answering questions.
+- **Harvest Recommendations:** Recommends relevant batches based on the buyer's query, using actual crop names, categories, districts, prices, available quantities, harvest dates, minimum order quantities, and delivery charges.
+- **Valid Batch Filtering:** Recommendations only use open batches with available stock and harvest dates that have not passed.
+- **KrishiHaat-Specific Responses:** The assistant is instructed to stay focused on agricultural products, harvest information, and the KrishiHaat platform rather than providing unrelated or fabricated batch information.
 
 ## Technology Stack
 
