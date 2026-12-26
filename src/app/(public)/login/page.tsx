@@ -33,11 +33,31 @@ function LoginForm() {
   const { showToast } = useToast();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
   const redirectStartedRef = useRef(false);
+  const [hasResolvedSession, setHasResolvedSession] = useState(false);
+  const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
 
   const [authActionStarted, setAuthActionStarted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const shownNoticeRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isSessionPending && !hasResolvedSession) {
+      // Mark that the initial session check completed so background refetches
+      // (e.g. tab focus) do not unmount the form. Deferred to avoid a
+      // synchronous setState-in-effect lint violation.
+      const id = window.setTimeout(() => setHasResolvedSession(true), 0);
+      return () => window.clearTimeout(id);
+    }
+  }, [isSessionPending, hasResolvedSession]);
+
+  // If the initial session check hangs (network issue/aborted request), stop
+  // blocking the form so users can still attempt to log in.
+  useEffect(() => {
+    if (!isSessionPending || hasResolvedSession || sessionCheckTimedOut) return;
+    const timer = window.setTimeout(() => setSessionCheckTimedOut(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [isSessionPending, hasResolvedSession, sessionCheckTimedOut]);
 
   useEffect(() => {
     if (oauthError && shownNoticeRef.current !== `oauth:${oauthError}`) {
@@ -60,8 +80,12 @@ function LoginForm() {
 
   const sessionRole = (session?.user as { role?: unknown } | undefined)?.role;
   const hasValidSession = !isSessionPending && !!session?.user && isAuthRole(sessionRole);
+  const isInitialSessionCheck = isSessionPending && !hasResolvedSession && !sessionCheckTimedOut;
 
-  if (isSessionPending || (hasValidSession && !authActionStarted)) {
+  // Keep the form mounted during background session refetches (e.g. tab focus)
+  // so user input is not lost. Only block the UI for the initial session check
+  // or while redirecting an already-authenticated user.
+  if (isInitialSessionCheck || (hasValidSession && !authActionStarted)) {
     return (
       <section className="mx-auto flex min-h-[70vh] w-full max-w-6xl items-center justify-center px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <p className="text-sm text-muted" role="status" aria-live="polite">Checking your session…</p>
