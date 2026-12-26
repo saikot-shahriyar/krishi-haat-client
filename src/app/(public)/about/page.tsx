@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { FadeIn } from "@/components/motion/fade-in";
 import { ScrollReveal } from "@/components/motion/scroll-reveal";
@@ -102,42 +103,17 @@ export default function AboutPage() {
 
           <FadeIn delay={0.08}>
             <div className="rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8">
-              <svg viewBox="0 0 480 360" className="h-auto w-full" role="img" aria-label="Illustration showing farmers, crops, and buyers connected through KrishiHaat">
-                <defs>
-                  <linearGradient id="aboutSky" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#edf6ee" />
-                    <stop offset="100%" stopColor="#f7f9f5" />
-                  </linearGradient>
-                </defs>
-                <rect width="480" height="360" rx="24" fill="url(#aboutSky)" />
-                <circle cx="400" cy="76" r="34" fill="#fff1c9" />
-                <path d="M0 250c55-20 110-18 165 0 70 24 120 24 185 4 45-16 90-15 130 2v104H0V250Z" fill="#d7e8d2" />
-                <path d="M0 300c60-18 120-14 180 4 68 20 120 18 180 0 42-13 84-12 120 2v54H0v-60Z" fill="#bcd4b6" />
-                <g stroke="#7ea77a" strokeWidth="2.2" strokeLinecap="round" fill="none">
-                  <path d="M70 304c28-44 62-44 90 0" />
-                  <path d="M185 312c28-44 62-44 90 0" />
-                  <path d="M300 304c28-44 62-44 90 0" />
-                </g>
-                <g>
-                  <path d="M238 286V196" stroke="#6b8f5f" strokeWidth="9" strokeLinecap="round" />
-                  <path d="M238 228c-48 0-68-24-68-62 40 0 68 16 68 62Z" fill="#7fb07a" />
-                  <path d="M240 212c0-44 24-68 68-68 0 42-24 68-68 68Z" fill="#4f8f5b" />
-                </g>
-                <g transform="translate(92 150)">
-                  <circle cx="30" cy="28" r="18" fill="#f2dcc4" />
-                  <path d="M8 108c0-30 10-46 30-46s30 16 30 46" fill="#4f8f5b" />
-                  <path d="M30 48v18M18 76l12 10 12-10" stroke="#6b5b4b" strokeWidth="4" strokeLinecap="round" />
-                </g>
-                <g transform="translate(318 148)">
-                  <circle cx="30" cy="28" r="18" fill="#f2dcc4" />
-                  <path d="M8 108c0-30 10-46 30-46s30 16 30 46" fill="#398653" />
-                  <path d="M30 48v18M18 76l12 10 12-10" stroke="#6b5b4b" strokeWidth="4" strokeLinecap="round" />
-                </g>
-                <g stroke="#216b3b" strokeWidth="3" strokeLinecap="round" strokeDasharray="6 8">
-                  <path d="M150 214c28-24 58-24 86 0" fill="none" />
-                  <path d="M244 214c28-24 58-24 86 0" fill="none" />
-                </g>
-              </svg>
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface-muted">
+                <Image
+                  src="/about-farmers.png"
+                  alt="Farmers and buyers connected through KrishiHaat harvest pre-orders"
+                  fill
+                  preload
+                  fetchPriority="high"
+                  sizes="(max-width: 1024px) 100vw, 560px"
+                  className="object-cover"
+                />
+              </div>
               <p className="mt-4 text-sm leading-6 text-muted">
                 KrishiHaat brings farmers, buyers, and platform oversight into one clear pre-order workflow.
               </p>
