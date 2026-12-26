@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
+import { MotionProvider } from "@/components/motion";
 import { ToastProvider } from "@/components/providers/toast-provider";
 
 const geist = Geist({
@@ -26,7 +27,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={geist.variable}>
-      <body><ToastProvider>{children}</ToastProvider></body>
+      <body><MotionProvider><ToastProvider>{children}</ToastProvider></MotionProvider></body>
     </html>
   );
 }

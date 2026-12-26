@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
-import { useMounted } from "./use-mounted";
 
 type ScrollRevealProps = {
   children: ReactNode;
@@ -17,29 +16,29 @@ type ScrollRevealProps = {
   amount?: number;
 };
 
-/** Reveals content with a subtle fade-and-lift when it enters the viewport. */
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
+
+/** Reveals content with a smooth fade-and-lift when it enters the viewport. */
 export function ScrollReveal({
   children,
   className,
   delay = 0,
-  y = 16,
-  duration = 0.5,
-  amount = 0.2,
+  y = 24,
+  duration = 0.55,
+  amount = 0.15,
 }: ScrollRevealProps) {
   const reduceMotion = useReducedMotion();
-  const mounted = useMounted();
-  const shouldAnimate = mounted && !reduceMotion;
 
   return (
     <motion.div
       className={className}
-      initial={shouldAnimate ? { opacity: 0, y } : false}
-      whileInView={shouldAnimate ? { opacity: 1, y: 0 } : undefined}
+      initial={{ opacity: 0, y }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount }}
       transition={{
-        duration: shouldAnimate ? duration : 0,
-        delay: shouldAnimate ? delay : 0,
-        ease: "easeOut",
+        duration: reduceMotion ? 0 : duration,
+        delay: reduceMotion ? 0 : delay,
+        ease: EASE_OUT_EXPO,
       }}
     >
       {children}

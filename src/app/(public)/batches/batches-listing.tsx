@@ -330,7 +330,11 @@ export function BatchesListing() {
               ) : null}
             </Card>
           ) : (
-            <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <StaggerContainer
+              key={state.data.data.batches.map((b) => b._id).join(",")}
+              amount={0.05}
+              className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {state.data.data.batches.map((batch) => (
                 <StaggerItem key={batch._id} className="h-full">
                   <BatchCard batch={batch} />

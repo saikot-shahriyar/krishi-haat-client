@@ -77,31 +77,39 @@ export default function AboutPage() {
     <main>
       <section className="overflow-hidden border-b border-border bg-gradient-to-b from-primary-soft/50 via-background to-background">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:py-20">
-          <FadeIn className="max-w-2xl">
-            <Badge variant="default" className="mb-4">About KrishiHaat</Badge>
-            <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-              Connecting farms and buyers through trusted harvest pre-orders.
-            </h1>
-            <p className="mt-5 text-base leading-8 text-muted sm:text-lg">
-              KrishiHaat is a farm-to-home harvest pre-order platform that connects buyers directly with verified farmer groups. It makes it easier to discover upcoming harvests, reserve produce in kilograms, and complete payments with confidence.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/batches"
-                className="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Browse Harvests
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-6 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Join KrishiHaat
-              </Link>
-            </div>
-          </FadeIn>
+          <StaggerContainer inView={false} delayChildren={0.04} staggerChildren={0.1} className="max-w-2xl">
+            <StaggerItem y={16}>
+              <Badge variant="default" className="mb-4">About KrishiHaat</Badge>
+            </StaggerItem>
+            <StaggerItem y={24}>
+              <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+                Connecting farms and buyers through trusted harvest pre-orders.
+              </h1>
+            </StaggerItem>
+            <StaggerItem y={22}>
+              <p className="mt-5 text-base leading-8 text-muted sm:text-lg">
+                KrishiHaat is a farm-to-home harvest pre-order platform that connects buyers directly with verified farmer groups. It makes it easier to discover upcoming harvests, reserve produce in kilograms, and complete payments with confidence.
+              </p>
+            </StaggerItem>
+            <StaggerItem y={20}>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href="/batches"
+                  className="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Browse Harvests
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-6 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Join KrishiHaat
+                </Link>
+              </div>
+            </StaggerItem>
+          </StaggerContainer>
 
-          <FadeIn delay={0.08}>
+          <FadeIn delay={0.2} y={24} scale={0.95} duration={0.65}>
             <div className="rounded-3xl border border-border bg-surface p-6 shadow-sm sm:p-8">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-surface-muted">
                 <Image
@@ -123,8 +131,8 @@ export default function AboutPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-        <div className="grid gap-8 lg:grid-cols-2">
-          <ScrollReveal>
+        <StaggerContainer className="grid gap-8 lg:grid-cols-2" staggerChildren={0.12}>
+          <StaggerItem className="h-full">
             <Card className="h-full">
               <CardContent className="p-6 sm:p-8">
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">The problem</p>
@@ -134,9 +142,9 @@ export default function AboutPage() {
                 </p>
               </CardContent>
             </Card>
-          </ScrollReveal>
+          </StaggerItem>
 
-          <ScrollReveal delay={0.05}>
+          <StaggerItem className="h-full">
             <Card className="h-full border-primary/20 bg-primary-soft/30">
               <CardContent className="p-6 sm:p-8">
                 <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">The KrishiHaat approach</p>
@@ -146,8 +154,8 @@ export default function AboutPage() {
                 </p>
               </CardContent>
             </Card>
-          </ScrollReveal>
-        </div>
+          </StaggerItem>
+        </StaggerContainer>
       </section>
 
       <section className="border-y border-border bg-surface">

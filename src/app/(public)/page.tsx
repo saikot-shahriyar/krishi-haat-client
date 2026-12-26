@@ -148,37 +148,47 @@ export default function HomePage() {
       {/* Hero */}
       <section className="overflow-hidden border-b border-border bg-gradient-to-b from-primary-soft/60 via-background to-background">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:px-8 lg:py-20">
-          <FadeIn className="max-w-2xl">
-            <Badge variant="default" className="mb-4">Farm-to-home pre-order platform</Badge>
-            <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Fresh harvests,{" "}
-              <span className="text-primary">pre-ordered directly</span> from farms.
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-8 text-muted sm:text-lg">
-              KrishiHaat connects buyers with trusted agricultural operators across Bangladesh. Reserve seasonal produce in kilograms, pay securely, and receive it after harvest.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/batches"
-                className="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Browse Harvests
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-6 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Sell Your Harvest
-              </Link>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-              <span className="inline-flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Open harvest batches</span>
-              <span className="inline-flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Secure pre-order payments</span>
-              <span className="inline-flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Trusted farm operators</span>
-            </div>
-          </FadeIn>
+          <StaggerContainer inView={false} delayChildren={0.04} staggerChildren={0.1} className="max-w-2xl">
+            <StaggerItem y={16}>
+              <Badge variant="default" className="mb-4">Farm-to-home pre-order platform</Badge>
+            </StaggerItem>
+            <StaggerItem y={24}>
+              <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+                Fresh harvests,{" "}
+                <span className="text-primary">pre-ordered directly</span> from farms.
+              </h1>
+            </StaggerItem>
+            <StaggerItem y={22}>
+              <p className="mt-5 max-w-xl text-base leading-8 text-muted sm:text-lg">
+                KrishiHaat connects buyers with trusted agricultural operators across Bangladesh. Reserve seasonal produce in kilograms, pay securely, and receive it after harvest.
+              </p>
+            </StaggerItem>
+            <StaggerItem y={20}>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link
+                  href="/batches"
+                  className="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Browse Harvests
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex min-h-12 items-center justify-center rounded-md border border-border-strong bg-surface px-6 text-sm font-semibold text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  Sell Your Harvest
+                </Link>
+              </div>
+            </StaggerItem>
+            <StaggerItem y={16}>
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+                <span className="inline-flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Open harvest batches</span>
+                <span className="inline-flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Secure pre-order payments</span>
+                <span className="inline-flex items-center gap-2"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Trusted farm operators</span>
+              </div>
+            </StaggerItem>
+          </StaggerContainer>
 
-          <FadeIn delay={0.1} className="relative">
+          <FadeIn delay={0.22} y={24} scale={0.94} duration={0.65} className="relative">
             <div className="relative mx-auto max-w-xl rounded-3xl border border-border bg-surface p-3 shadow-sm sm:p-4">
               <div className="absolute -right-3 -top-3 z-10 hidden rounded-2xl bg-accent-soft px-4 py-3 text-sm font-semibold text-warning shadow-sm sm:block">
                 Seasonal &amp; local

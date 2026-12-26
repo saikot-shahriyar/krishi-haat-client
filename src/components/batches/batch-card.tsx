@@ -1,3 +1,6 @@
+"use client";
+
+import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,9 +33,24 @@ type BatchCardProps = {
 
 export function BatchCard({ batch }: BatchCardProps) {
   const soldOut = batch.availableKg <= 0;
+  const reduceMotion = useReducedMotion();
 
   return (
-    <Card className="flex h-full flex-col overflow-hidden transition-shadow duration-200 hover:shadow-md">
+    <motion.div
+      className="h-full rounded-xl"
+      whileHover={
+        reduceMotion
+          ? undefined
+          : {
+              y: -6,
+              scale: 1.018,
+              boxShadow: "0 18px 34px -12px rgba(17, 24, 39, 0.16), 0 6px 14px -4px rgba(17, 24, 39, 0.08)",
+            }
+      }
+      whileTap={reduceMotion ? undefined : { scale: 0.992 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <Card className="flex h-full flex-col overflow-hidden">
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
         <SafeImage
           src={batch.image}
@@ -89,5 +107,6 @@ export function BatchCard({ batch }: BatchCardProps) {
         </div>
       </CardContent>
     </Card>
+    </motion.div>
   );
 }
